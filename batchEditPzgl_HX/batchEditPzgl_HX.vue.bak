@@ -22,28 +22,66 @@
                             >
                             </el-input>
                         </td>
+                        <td>批次</td>
+                        <td>
+                            <el-input v-model="pzgl.keyword.pc"
+                                      :size="pzgl.size.input"
+                                      clearable
+                                      @clear="doSearch"
+                            >
+                            </el-input>
+                        </td>
+                        <td>发货状态</td>
+                        <td>
+                            <el-select v-model="pzgl.keyword.wlzt"
+                                           :size="pzgl.size.input"
+                                           
+                                >
+                                <el-option
+                                    v-for="item in wlztoptions"
+                                    :key="item.value"
+                                    :label="item.label"
+                                    :value="item.value">
+                                </el-option>
+                            </el-select>
+                        </td>
                         <td>
                             <el-button :size="pzgl.size.button" @click="doSearch">搜索</el-button>
                         </td>
                     </tr>
+
+                    
                 </table>
-            </el-col>
+                <el-pagination
+                    background
+                    layout="total, sizes, prev, pager, next"
+                    :total="pzgl.total"
+                    :page-size="pzgl.page.size"
+                    :pager-count="11"
+                    :page-sizes="[100, 200, 500,99999]"
+                    :current-page.sync="pzgl.page.current"
+                    @current-change="listpzglCurrentChange"
+                    @size-change="listpzglSizeChange"
+                    style="margin-top: 1em;"
+                    >
+                    </el-pagination>
+                </el-col>
             <el-col :span="2">&nbsp;</el-col>
             <el-col :span="8">
                 <div style="text-align: right;padding-right: 2em;">
                     <el-button type="success" @click="exportPzgl" :size="pzgl.size.button">导出</el-button>&nbsp;
                     <el-button type="success" @click="exportPzgl2" :size="pzgl.size.button">导出（包含整机）</el-button>&nbsp;
-                    <el-button type="success" @click="exportPzgl3" :size="pzgl.size.button">下发</el-button>&nbsp;
+                    <el-button type="success" @click="exportPzgl3" :size="pzgl.size.button">下发版</el-button>&nbsp;
                     <span v-if="false">变更结果：<span v-html="pzgl.bgjg"></span></span>
                 </div>
             </el-col>
         </el-row>
         <el-table ref="pzglTable"
                 :data="pzgl.data"
+                :row-class-name="tableRowClassName"
                 style="width: 100%"
                 height="75vh"
                 size="mini"
-                stripe
                 border
                 @selection-change="selectPzgl"
                 @row-contextmenu="showMenu"
@@ -170,8 +208,8 @@
                                                  type="primary"
                                                  :underline="false"
                                                  title="物料拆分"
-                                                 v-if="splitAble(header,scope.row)"
-                                                 @click="splitPzgl(scope.$index);"
+                                                 v-if="splitCfwlAble(header,scope.row)"
+                                                 @click="splitCfwl(scope.$index);"
                                         ></el-link>
                                         <el-link class="el-icon-edit"
                                                  type="primary"
@@ -216,7 +254,7 @@
                                            @click="showWl(scope.$index);"
                                         ></i>
                                         <template slot-scope="{ item }">
-                                            <div><b>物料编码：</b>{{item.cpdm}}，<b>物料名称：</b>{{item.name}}，<b>型号：</b>{{item.normt}}，<b>采购类型：</b>{{item.cglx}}</div>
+                                            <div><b>物料编码：</b>{{item.cpdm}}，<b>物料名称：</b>{{item.name}}，<b>型号：</b>{{item.normt}}，<b>采购类型：</b>{{item.cglx}}，<b>技术型号：</b>{{item.pzbjsxhbm}}</div>
                                         </template>
                                     </el-autocomplete>
                                 </template>
@@ -248,7 +286,7 @@
                             </template>
                         </span>
                         <span v-if="header.title=='批次'">
-                            <template v-if="scope.row.wlsx!='分包' && scope.row.wlbh!='9000000005' && scope.row.wlbh!='9000000006' ">
+                            <template v-if="scope.row.wlsx!='分包' && scope.row.wlsx!='培训物料' && scope.row.wlbh!='9000000005' && scope.row.wlbh!='9000000006' ">
                                 <el-select
                                         v-if="!scope.row.isChild"
                                         v-model="scope.row.pc"
@@ -463,7 +501,8 @@
                 <el-row v-for="(items,index) in pzgl.fb.items" :key="index" :gutter="50">
                     <template v-for="(item,idx) in items">
                         <el-col :key="idx" :span="8">
-                            <el-form-item :label="item.label" :required="item.required">
+                            <el-form-item :label="item.label" :required="item.required" 
+                            v-if="(item.field!='lshs')||(item.field=='lshs'">
                                 <el-input
                                         v-model="pzgl.fb.data[item.field]"
                                         :disabled="item.readonly"
@@ -507,8 +546,7 @@
                                            :size="pzgl.size.input"
                                            v-if="(isSelect(item)&& item.field != 'lshs') ||
                     						(isSelect(item) &&
-                      						item.field == 'lshs' &&
-                      						fbNoLoad(pzgl.xmid))"
+                      						item.field == 'lshs'
                                            style="width: 100%;"
                                            @change="dataChange('fb',item.field,pzgl.fb.data);"
                                            :disabled="fbNoSelect(pzgl.fb.data[item.field], item.field)" clearable
@@ -667,6 +705,19 @@
                        :single="false"
                        @close="closeDbwl"
                        @confirm="saveDbwl"
+                       :confirmDisabled="isConfirmDisabled"
+        ></select-dialog>
+        
+        <select-dialog title="拆分数量"
+                       :show="pzgl.cfwl.show"
+                       :showSearch="false"
+                       :showPage="false"
+                       :search="searchCfwl"
+                       :header="pzgl.cfwl.header"
+                       :single="false"
+                       @close="closeCfwl"
+                       @confirm="saveCfwl"
+                       :confirmDisabled="isCfConfirmDisabled"
         ></select-dialog>
         <!--右键菜单-->
         <el-card
@@ -741,6 +792,11 @@
                     logs:[],
                 },
                 isButtonDisabled:false,
+                wlztoptions: [
+                    { value: '未发货', label: '未发货' },
+                    { value: '已发货', label: '已发货' },
+                    { value: '所有', label: '所有' },
+                ],
                 pzgl:{
                     loading:true,
                     size:{
@@ -765,6 +821,11 @@
                     sort:{
                         base:"order by wlsx<>'分包',wlsx<>'项目物料',wlsx<>'整机',wlsx<>'培训'",
                         order:[],
+                    },
+                    total:0,
+                    page:{
+                        size:200,
+                        current:1
                     },
                     menu: {
                         index:-1,
@@ -799,6 +860,7 @@
                     keyword:{
                         name:"",
                         wlbh:"",
+                        wlzt:"未发货"
                         
                     },
                     changeFileds:["sl","bgsl","pc",'jhccrq','fatsj','ctdd','ctsj','sjsj','bcbgwlbs',"ctpc","plbchno",],
@@ -915,7 +977,7 @@
                             width:120
                         },
                         {
-                            field:"wzdhrq",
+                            field:"wzdhrqnew",
                             title:"要求物资到货日期",
                             classname:"center",
                             width:120
@@ -1424,7 +1486,7 @@
                                 label: "流水号",
                 field: "lshs",
                 type: "select",
-                required: false,
+                required: true,
                 options: [],
               },
                             ],
@@ -1465,6 +1527,7 @@
                             spzt:"未审批",
                             sfljcg:"",
                             bz:"",
+                            lshs: "", 
                         },
                         data:{
                             name:"",
@@ -2003,6 +2066,34 @@
             myDestroyed(this);
         },
         methods: {
+		tableRowClassName({row, rowIndex}) {
+            //    console.log(row.name);
+            //    console.log(rowIndex);
+               let wzdhrq=row.wzdhrq;
+               let isgq=false;
+               if(wzdhrq!=null)
+                {
+                  const currentDate = new Date();
+                   const compareDate = new Date(wzdhrq);
+                   if(compareDate < currentDate)
+                   {
+                      isgq=true;
+                   }
+                   console.log(rowIndex+1+" "+row.name+"isgq="+isgq);
+                }     
+               //优选信息为禁选，禁止采购显示红色
+                // if( row.wlzt!=null&&row.wlzt!='已发货' && row.gcyxxx!=null&&row.gcyxxx=="禁选" && row.gcwlcgzt!=null&&row.gcwlcgzt=='禁止采购')
+                if(row.wlzt!='已发货' && row.sl!=null&& (row.sl>0 || (row.sl == 0 && row.bgsl!=null && row.bgsl > 0)) && row.gcwlcgzt!=null&&row.gcwlcgzt=='禁止采购')
+               {
+                   console.log(row.name);
+                    console.log(rowIndex+1);
+                   return 'row-red';
+               }
+            //    else if(isgq)
+            //    {
+            //       return 'row-yellow1';
+            //    }
+          },
             myMouseover() {
                 let mouseoverEvent = eval(
                     "(false || " + this.eleEventObj.myMouseover + ")"
@@ -2100,7 +2191,7 @@
                     },
                 };
             },
-            loadPzgl(callback){
+            loadPzgl(callback,current){
                 let id=fus.getDetailId();
 
                 fco.open().log().vue("batchEditPzgl").step('项目').step('配置管理').id(id).create();
@@ -2120,6 +2211,32 @@
                 this.pzgl.ccObject.ownerid=userId;
                 this.pzgl.ccObject.createbyid=userId;
                 this.pzgl.ccObject.lastmodifybyid=userId;
+
+                current=this.pzgl.page.current||1;
+                let size=this.pzgl.page.size;
+
+                let keyword=this.pzgl.keyword;
+                let otherWhere="";
+                for(let col in keyword){
+                    if(keyword[col]!="" && col !='wlzt'){
+                        otherWhere+=` and ${col} like '%${keyword[col]}%' `;
+                    }
+                    if(col =='wlzt' && keyword[col]!="" && keyword[col] =="已发货"){
+                        otherWhere+=` and wlzt = '已发货' `;
+                    }
+                    if(col =='wlzt' && keyword[col]!="" && keyword[col] =="未发货"){
+                        otherWhere+=` and (wlzt is null or wlzt != '已发货') `;
+
+                    }
+                    if(col =='pc' &&   keyword[col] =="暂不采购"){
+                        otherWhere+=` and (pc = '暂不采购' || pc = '' || pc is null ) `;
+
+                    }
+
+                }
+
+                
+
                 if(this.pzgl.sort.order.length==0){
                     this.pzgl.sort.order=[this.pzgl.sort.base,"pc,cpx,wlzt desc","name"];
                 }
@@ -2134,9 +2251,16 @@
                     //黄同鑫增加配置管理加载时，调用方法
                     // cs.openCall("Pzglsave","queryCgsq",[id]);
                     //cs.openCall("Pzglsave","updatePZGLList",[id]);
+                    cs.executeSql
+                    .cqlQuery("pzgl",`select count(pzgl.id) as total from pzgl where xmxx='${id}' and ifnull(zjbm,'')='' and (wlsx != '项目物料' or ((wlsx = '项目物料' || wlsx = '分包') and (sl<>0 or (sl=0 and bgsl is not null))))  and is_deleted=0 ${otherWhere}  `)
+                    .then((data)=>{
+                        let arr=data.data;
+                        this.pzgl.total=arr[0].total;
+                    });
+
                     that.getUploadAction();
                     await cs.executeSql
-                        .cqlQuery("pzgl",`select *,concat(rsnum,'/',rspos) as ylbh,concat(banfn,'/',bnfpo,'/',cdddcjr ) as cgsqxx from pzgl where xmxx='${id}' and ifnull(zjbm,'')='' and (wlsx != '项目物料' or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null)))) and (wlzt != '已发货' or wlzt is null)  and is_deleted=0 ${orderby}`,1)
+                        .cqlQuery("pzgl",`select *,concat(rsnum,'/',rspos) as ylbh,if(rsnum is null or rsnum = '','',wzdhrq) as wzdhrqnew,concat(banfn,'/',bnfpo,'/',cdddcjr ) as cgsqxx from pzgl where xmxx='${id}'  and ifnull(zjbm,'')='' and (wlsx != '项目物料' or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null))))  and is_deleted=0  ${otherWhere}  ${orderby}  limit ${(current-1)*size},${size}`,1)
                         .then(function (data) {
                             let arr=data.data;
                             for(let a in arr){
@@ -2214,85 +2338,88 @@
                 return row.wlsx!="非标整机"&&(!row.isChild);
             },
             doSearch(){
-                let search=async ()=>{
-                    let newArr=[];
-                    for(let item of this.pzgl.data){
-                        if(item.id.indexOf("new")>-1){
-                            newArr.push(item);
-                        }
-                    }
-                    if(newArr.length>0){
-                        let qd=false;
-                        await this.$confirm('执行搜索操作后未保存的设置将会还原，确定搜索？', '搜索确认', {
-                            confirmButtonText: '确定',
-                            cancelButtonText: '取消',
-                            type: 'warning'
-                        })
-                        .then(()=>{
-                            qd=true;
-                        })
-                        .catch(()=>{
-                            qd=false;
-                        });
-                        if(!qd){
-                            return qd;
-                        }
-                    }
-                    let keyword=this.pzgl.keyword;
-                    let otherWhere="";
-                    for(let col in keyword){
-                        if(keyword[col]!=""){
-                            otherWhere+=` and ${col} like '%${keyword[col]}%' `;
-                        }
-                    }
-                    let that=this;
-                    let id=that.pzgl.xmid;
-                    //let userId=this.pzgl.userId;
-                    if(this.pzgl.sort.order.length==0){
-                        this.pzgl.sort.order=[this.pzgl.sort.base,"name"];
-                    }
-                    let orderby=this.pzgl.sort.order.join();
-                    let allData=[];
-                    this.pzgl.loading=true;
-                    await cs.executeSql
-                        .cqlQuery("pzgl",`select *,concat(rsnum,'/',rspos) as ylbh from pzgl where xmxx='${id}' and is_deleted=0 and ifnull(zjbm,'')='' and (wlsx != '项目物料' or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null))))  ${orderby}`,1)
-                        .then(function (data) {
-                            let arr=data.data;
-                            for(let a in arr){
-                                arr[a].type="data";
-                                arr[a].bghsl=arr[a].sl;
-                                arr[a].order=a*1+1;
-                                arr[a].oldsl=arr[a].sl;
-                            }
-                            allData=arr;
-                        });
-                    that.formatData(allData);
-                    for(let item of allData){
-                        that.setOldValue(item);
-                    }
-                    await cs.executeSql
-                        .cqlQuery("pzgl",`select * from pzgl where xmxx='${id}' and is_deleted=0 ${otherWhere} ${orderby}`,1)
-                        .then(function (data) {
-                            let arr=data.data;
-                            for(let a in arr){
-                                arr[a].type="data";
-                                arr[a].bghsl=arr[a].sl;
-                                arr[a].order=a*1+1;
-                                arr[a].oldsl=arr[a].sl;
-								arr[a].oldbgsl = arr[a].bgsl;
-                                arr[a].oldpc = arr[a].pc;
-                                arr[a].oldwlzcb = arr[a].wlzcb;
-                                that.setOldValue(arr[a]);
-                            }
-                            that.pzgl.data=arr;
-                            for(let item of newArr){
-                                that.pzgl.data.push(item);
-                            }
-                        });
-                    that.formatData(that.pzgl.data);
-                    that.pzgl.loading=false;
-                };
-                search();
+                
+                this.loadPzgl("",1);
+
+                // let search=async ()=>{
+                //     let newArr=[];
+                //     for(let item of this.pzgl.data){
+                //         if(item.id.indexOf("new")>-1){
+                //             newArr.push(item);
+                //         }
+                //     }
+                //     if(newArr.length>0){
+                //         let qd=false;
+                //         await this.$confirm('执行搜索操作后未保存的设置将会还原，确定搜索？', '搜索确认', {
+                //             confirmButtonText: '确定',
+                //             cancelButtonText: '取消',
+                //             type: 'warning'
+                //         })
+                //         .then(()=>{
+                //             qd=true;
+                //         })
+                //         .catch(()=>{
+                //             qd=false;
+                //         });
+                //         if(!qd){
+                //             return qd;
+                //         }
+                //     }
+                //     let keyword=this.pzgl.keyword;
+                //     let otherWhere="";
+                //     for(let col in keyword){
+                //         if(keyword[col]!=""){
+                //             otherWhere+=` and ${col} like '%${keyword[col]}%' `;
+                //         }
+                //     }
+                //     let that=this;
+                //     let id=that.pzgl.xmid;
+                //     //let userId=this.pzgl.userId;
+                //     if(this.pzgl.sort.order.length==0){
+                //         this.pzgl.sort.order=[this.pzgl.sort.base,"name"];
+                //     }
+                //     let orderby=this.pzgl.sort.order.join();
+                //     let allData=[];
+                //     this.pzgl.loading=true;
+                //     await cs.executeSql
+                //         .cqlQuery("pzgl",`select *,concat(rsnum,'/',rspos) as ylbh from pzgl where xmxx='${id}' and is_deleted=0 and ifnull(zjbm,'')='' and (wlsx != '项目物料' or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null))))  ${orderby}`,1)
+                //         .then(function (data) {
+                //             let arr=data.data;
+                //             for(let a in arr){
+                //                 arr[a].type="data";
+                //                 arr[a].bghsl=arr[a].sl;
+                //                 arr[a].order=a*1+1;
+                //                 arr[a].oldsl=arr[a].sl;
+                //             }
+                //             allData=arr;
+                //         });
+                //     that.formatData(allData);
+                //     for(let item of allData){
+                //         that.setOldValue(item);
+                //     }
+                //     await cs.executeSql
+                //         .cqlQuery("pzgl",`select * from pzgl where xmxx='${id}' and is_deleted=0 ${otherWhere} ${orderby}`,1)
+                //         .then(function (data) {
+                //             let arr=data.data;
+                //             for(let a in arr){
+                //                 arr[a].type="data";
+                //                 arr[a].bghsl=arr[a].sl;
+                //                 arr[a].order=a*1+1;
+                //                 arr[a].oldsl=arr[a].sl;
+				// 				arr[a].oldbgsl = arr[a].bgsl;
+                //                 arr[a].oldpc = arr[a].pc;
+                //                 arr[a].oldwlzcb = arr[a].wlzcb;
+                //                 that.setOldValue(arr[a]);
+                //             }
+                //             that.pzgl.data=arr;
+                //             for(let item of newArr){
+                //                 that.pzgl.data.push(item);
+                //             }
+                //         });
+                //     that.formatData(that.pzgl.data);
+                //     that.pzgl.loading=false;
+                // };
+                // search();
             },
             formatData(data){
                 let dateFormat=(val)=>{
@@ -2312,6 +2439,7 @@
                     wlxqrq:dateFormat,
                     xmccrq:dateFormat,
                     wzdhrq:dateFormat,
+                    wzdhrqnew:dateFormat,
                     sl:numberFormat,
                     bghsl:numberFormat,
                     fatsj:dateFormat,
@@ -2643,6 +2771,13 @@
                 this.pzgl.wl.page.size=size;
                 this.listProduct(1);
             },
+            listpzglSizeChange(size){
+                this.pzgl.page.size=size;
+                this.loadPzgl("",1);
+            },
+            listpzglCurrentChange(current){
+                this.loadPzgl("",current);
+            },
             searchWl(){
                 this.listProduct(1);
             },
@@ -2895,7 +3030,7 @@
                         }
                         this.myconsole().log("update.pzgl",obj);
                         if((obj.bgsl||obj.pc||isSplit ) && obj.wlzt != '已发货' && obj.spzt != '审批中'){
-                            if(isSp&&obj.bgsl){
+                            if(isSp&&obj.bgsl&&obj.bgsl!=0){
                                 obj.spzt="审批中";
                             }
                             obj.orderNo=orderNo;
@@ -3077,7 +3212,7 @@ let xmxxdqlcb = this.pzgl.xmxx.dqlcb;
                 }
                 for(let item of data){
                     orderNo++;
-                    if(item.id.indexOf("new")>-1&&!item.bgsl){
+                    if(item.id.indexOf("new")>-1&&!item.bgsl&&item.wlsx!="分包"){
                         this.warnMsg(`第${orderNo}行：新增数据变更数量不能为空或0`)
                         return false;
                     }
@@ -3359,7 +3494,7 @@ let xmxxdqlcb = this.pzgl.xmxx.dqlcb;
                 for(let arr of items){
                     for(let item of arr){
                         if(item.required){
-                            if(fb[item.field]=="" && item.label.indexOf("分包说明（附件）") < 0){
+                            if((fb[item.field]==""  || fb[item.field]==null) && item.label.indexOf("分包说明（附件）") < 0){
                                 this.warnMsg(item.label+"为必填项！");
                                 return false;
                             }
@@ -3456,6 +3591,23 @@ let xmxxdqlcb = this.pzgl.xmxx.dqlcb;
                 this.pzgl.fb.title="修改分包";
                 this.pzgl.fb.show=true;
                 this.pzgl.fb.data={...item};
+                let bjlsh = this.pzgl.fb.data.lshs;
+      console.log(bjlsh);
+      if (bjlsh !== "" && bjlsh !== null && bjlsh !== undefined) {
+        console.log("不为空");
+      } else {
+        let lshlb = fco
+          .callJava()
+          .class("GcJkdy")
+          .method("querylcxx")
+          .params()
+          .string("")
+          .string("getStatus")
+          .string(this.pzgl.xmid)
+          .send();
+        console.log(this.pzgl.fb.items);
+        this.pzgl.fb.items[1][3].options = lshlb.data.data;
+      }
                 let fileList=[];
                 let fbsmList=item.fbsmList;
                 if(fbsmList){
@@ -3465,6 +3617,31 @@ let xmxxdqlcb = this.pzgl.xmxx.dqlcb;
                     this.pzgl.fb.fileList=fileList;
                 }
             },
+fbNoSelect(value, field) {
+  // 根据条件判断是否需要禁用下拉框
+  let sfgllsh=this.pzgl.fb.data.sfgllsh;console.log(sfgllsh);
+
+  if ( (field === 'lshs'|| field === 'sfljcg'|| field === 'fbjg')  &&(this.pzgl.fb.data.BANFN!== ""&&this.pzgl.fb.data.BANFN!== null && this.pzgl.fb.data.BANFN!== undefined)) {
+    if(field === 'lshs' && (this.pzgl.fb.data.lshs== "" || this.pzgl.fb.data.lshs == null || this.pzgl.fb.data.lshs == undefined) ){
+            return false; // 禁用下拉框
+    }
+    return true; // 禁用下拉框
+  } else {
+    return false; // 不禁用下拉框
+  }
+},
+fbNoLoad(value) {
+  return true;
+},
+isCreatedAfter(dateString) {
+    // 将 createda 和传入的日期字符串转换为 Date 对象
+    console.log(dateString+'日期');
+    const createdDate = new Date(this.createda);
+    const comparisonDate = new Date(dateString);
+    
+    // 返回比较结果
+    return createdDate > comparisonDate;
+  },
             deletable(header,item){
                 let sl=item.sl||0;
                 let spzt=item.spzt||'未审批';
@@ -4379,7 +4556,7 @@ let xmxxdqlcb = this.pzgl.xmxx.dqlcb;
                             header:"计划出厂日期",
                         },
                         {
-                            key:"wzdhrq",
+                            key:"wzdhrqnew",
                             header:"要求物资到货日期",
                         },
                         {
@@ -4519,7 +4696,7 @@ let xmxxdqlcb = this.pzgl.xmxx.dqlcb;
                             header:"计划出厂日期",
                         },
                         {
-                            key:"wzdhrq",
+                            key:"wzdhrqnew",
                             header:"要求物资到货日期",
                         },
                         {

@@ -131,8 +131,8 @@ export default {
   props: {
     elePropObj: {
       type: Object,
-      default: () => ({ username: "lijun1@cloudcc.com", password: "cloudcc2022" }),
-      // default: () => ({ username: "sandbox.dev@hollysys.com", password: "Admin2023!" }),
+      // default: () => ({ username: "lijun1@cloudcc.com", password: "cloudcc2022" }),
+      default: () => ({ username: "sandbox.dev@hollysys.com", password: "Admin2023!" }),
     },
     eleEventObj: {
       type: Object,
@@ -233,8 +233,8 @@ export default {
         defaultValue: "Button",
         type: "primary",
         fontSize: 16,
-        username: "lijun1@cloudcc.com",
-        password: "cloudcc2022",
+        username: "sandbox.dev@hollysys.com",
+        password: "Admin2023!",
         functionContent: `function test(conext,value) {
               let requestParams = {
                 className: "TestUpdate", // 类名 string
@@ -554,7 +554,7 @@ export default {
       this.search.startDate = "";
       this.search.endDate = "";
       this.search.fkdwmc = "";
-      this.search.htbh = "";
+      this.search.htbh = ""; 
       this.search.htmc = "";
       this.search.xszzdm = "";
       this.search.rkbh = "";

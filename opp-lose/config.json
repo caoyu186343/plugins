@@ -1,1 +1,9 @@
-{"component":"component-opp-lose","compName":"compName-opp-lose","compDesc":"Component description information"}
+{
+  "component": "opp-lose",
+  "compName": "商机关闭（杭和）",
+  "compDesc": "商机关闭（杭和）",
+  "id": "694b99cde4b0545b212cb4ef",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

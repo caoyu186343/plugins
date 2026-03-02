@@ -22,6 +22,15 @@
                             >
                             </el-input>
                         </td>
+						<td>批次</td>
+                        <td>
+                            <el-input v-model="pzgl.keyword.pc"
+                                      :size="pzgl.size.input"
+                                      clearable
+                                      @clear="doSearch"
+                            >
+                            </el-input>
+                        </td>
                         <td>发货状态</td>
                         <td>
                             <el-select v-model="pzgl.keyword.wlzt"
@@ -41,6 +50,19 @@
                         </td>
                     </tr>
                 </table>
+				<el-pagination
+                    background
+                    layout="total, sizes, prev, pager, next"
+                    :total="pzgl.total"
+                    :page-size="pzgl.page.size"
+                    :pager-count="11"
+                    :page-sizes="[100, 200, 500,99999]"
+                    :current-page.sync="pzgl.page.current"
+                    @current-change="listpzglCurrentChange"
+                    @size-change="listpzglSizeChange"
+                    style="margin-top: 1em;"
+                    >
+                    </el-pagination>
             </el-col>
             <el-col :span="2">&nbsp;</el-col>
             <el-col :span="8">
@@ -185,8 +207,15 @@
                                                  type="primary"
                                                  :underline="false"
                                                  title="物料拆分"
-                                                 v-if="splitAble(header,scope.row)"
-                                                 @click="splitPzgl(scope.$index);"
+                                                 v-if="splitCfwlAble(header,scope.row)"
+                                                 @click="splitCfwl(scope.row);"
+                                        ></el-link>
+                                        <el-link class="el-icon-document-copy"
+                                                 type="primary"
+                                                 :underline="false"
+                                                 title="查看整机"
+                                                 v-if="splitZjwlAble(header,scope.row)"
+                                                 @click="splitZjwl(scope.row);"
                                         ></el-link>
                                         <el-link class="el-icon-edit"
                                                  type="primary"
@@ -263,7 +292,7 @@
                             </template>
                         </span>
                         <span v-if="header.title=='批次'">
-                            <template v-if="scope.row.wlsx!='分包' && scope.row.wlbh!='9000000005' && scope.row.wlbh!='9000000006' ">
+                            <template v-if="scope.row.wlsx!='分包' && scope.row.wlsx!='培训物料' && scope.row.wlbh!='9000000005' && scope.row.wlbh!='9000000006' ">
                                 <el-select
                                         v-if="!scope.row.isChild"
                                         v-model="scope.row.pc"
@@ -482,8 +511,8 @@
                     <template v-for="(item,idx) in items">
                         <el-col :key="idx" :span="8">
                             <el-form-item :label="item.label" :required="item.required"
-                            v-if="(item.field!='lshs')||(item.field=='lshs'&&  fbNoLoad(pzgl.xmid))">
-                            >
+                            v-if="(item.field!='lshs')||(item.field=='lshs')">
+                            
                                 <el-input
                                         v-model="pzgl.fb.data[item.field]"
                                         :disabled="item.readonly"
@@ -525,13 +554,12 @@
                                 </el-date-picker>
                                 <el-select v-model="pzgl.fb.data[item.field]"
                                            :size="pzgl.size.input"
-                                           v-if="isSelect(item)&& item.field != 'lshs') ||
+                                           v-if="(isSelect(item)&& item.field != 'lshs') ||
                     						(isSelect(item) &&
-                      						item.field == 'lshs' &&
-                      						fbNoLoad(pzgl.xmid))"
+                      						item.field == 'lshs' )"
                                            	style="width: 100%;"
                                            @change="dataChange('fb',item.field,pzgl.fb.data);"
-                                           :disabled="fbNoSelect(pzgl.fb.data[item.field], item.field)"
+                                           :disabled="fbNoSelect(pzgl.fb.data[item.field], item.field)" clearable
                                 >
                                     <el-option v-for="(option,index) in item.options"
                                               :key="index"
@@ -687,6 +715,30 @@
                        :single="false"
                        @close="closeDbwl"
                        @confirm="saveDbwl"
+                       :confirmDisabled="isConfirmDisabled"
+        ></select-dialog>
+
+        <select-dialog title="拆分数量"
+                       :show="pzgl.cfwl.show"
+                       :showSearch="false"
+                       :showPage="false"
+                       :search="searchCfwl"
+                       :header="pzgl.cfwl.header"
+                       :single="false"
+                       @close="closeCfwl"
+                       @confirm="saveCfwl"
+                       :confirmDisabled="isCfConfirmDisabled"
+        ></select-dialog>
+        <select-dialog title="整机数据"
+                       :show="pzgl.zjwl.show"
+                       :showSearch="false"
+                       :showPage="false"
+                       :search="searchZjwl"
+                       :header="pzgl.zjwl.header"
+                       :single="false"
+                       @close="closeZjwl"
+                       showCancelButton =false
+
         ></select-dialog>
         <!--右键菜单-->
         <el-card
@@ -765,6 +817,8 @@
                     { value: '所有', label: '所有' },
                 ],
                 isButtonDisabled:false,
+                isConfirmDisabled:false,
+                isCfConfirmDisabled:false,
                 pzgl:{
                     loading:true,
                     size:{
@@ -789,6 +843,11 @@
                     sort:{
                         base:"order by wlsx<>'分包',wlsx<>'项目物料',wlsx<>'整机',wlsx<>'培训'",
                         order:[],
+                    },
+					total:0,
+                    page:{
+                        size:200,
+                        current:1
                     },
                     menu: {
                         index:-1,
@@ -1495,6 +1554,10 @@
                                     type:"select",
                                     options:[
                                         {
+                                            label:"3%",
+                                            value:"3%",
+                                        },
+                                        {
                                             label:"6%",
                                             value:"6%",
                                         },
@@ -1512,7 +1575,7 @@
                 label: "流水号",
                 field: "lshs",
                 type: "select",
-                required: false,
+                required: true,
                 options: [],
               },
                             ],
@@ -1819,6 +1882,99 @@
                                 label:"物料组",
                                 readonly:true,
                             },
+                        ],
+
+                    },
+                    cfwl:{
+                        show:false,
+                        parent:{},
+                        header:[
+                            {
+                                field:"name",
+                                label:"物料名称",
+                                readonly:true,
+                            },
+                            {
+                                field:"wlbh",
+                                label:"物料编码",
+                                readonly:true,
+                            },
+                            {
+                                field:"sjbm",
+                                label:"技术型号",
+                                readonly:true,
+                            },
+                            {
+                                field:"sl",
+                                label:"数量",
+                                readonly:true,
+                            },
+                            {
+                                field:"cfsl",
+                                label:"拆分数量",
+                                readonly:false,
+                                type:"input",
+                                elType:"number",
+                            },
+                            {
+                                field:"pc",
+                                label:"批次",
+                                readonly:true,
+                            },
+                            {
+                                field:"fhsl",
+                                label:"已发货数量",
+                                readonly:true,
+                            },
+                            {
+                                field:"enmng",
+                                label:"提货数",
+                                readonly:true,
+                            },
+                            {
+                                field:"ylbh",
+                                label:"预留信息",
+                                readonly:true,
+                            }
+                            
+                        ],
+
+                    },
+                    zjwl:{
+                        show:false,
+                        parent:{},
+                        header:[
+                            {
+                                field:"zjwlbh",
+                                label:"整机物料编码",
+                                readonly:true,
+                            },
+                            {
+                                field:"zjwlmc",
+                                label:"整机物料名称",
+                                readonly:true,
+                            },
+                            {
+                                field:"MATERIAL",
+                                label:"物料号",
+                                readonly:true,
+                            },
+                            {
+                                field:"REQ_QUAN",
+                                label:"需求量",
+                                readonly:true,
+                            },
+                            {
+                                field:"BASE_UOM",
+                                label:"基本计量单位",
+                                readonly:true,
+                            },
+                            {
+                                field:"WITHDRAWN_QUANTITY",
+                                label:"提货数",
+                                readonly:true,
+                            }
+                            
                         ],
 
                     },
@@ -2158,6 +2314,26 @@
                     this.handleAxios(this.elePropObj.axiosAddres, body);
                 }
             },
+                        resetAxios() {
+            return {
+              postLight(url, params) {
+                // console.log(url);
+                return new Promise((ok, err) => {
+                  let java = fco.callJava().class(params.className).method(params.methodName).params();
+                  let arr = params.params;
+                  for (let item of arr) {
+                    java = java.other(item.argType, item.argValue);
+                  }
+                  let res = java.send();
+                  if (res.result) {
+                    ok(res);
+                  } else {
+                    err(res);
+                  }
+                });
+              },
+            };   
+          },
             /**
              * 网络请求
              */
@@ -2202,7 +2378,7 @@
                     },
                 };
             },
-            loadPzgl(callback){
+            loadPzgl(callback,current){
                 let id=fus.getDetailId();
 
                 fco.open().log().vue("batchEditPzgl").step('项目').step('配置管理').id(id).create();
@@ -2222,6 +2398,28 @@
                 this.pzgl.ccObject.ownerid=userId;
                 this.pzgl.ccObject.createbyid=userId;
                 this.pzgl.ccObject.lastmodifybyid=userId;
+                current=this.pzgl.page.current||1;
+                let size=this.pzgl.page.size;
+
+                let keyword=this.pzgl.keyword;
+                let otherWhere="";
+                for(let col in keyword){
+                    if(keyword[col]!="" && col !='wlzt'){
+                        otherWhere+=` and ${col} like '%${keyword[col]}%' `;
+                    }
+                    if(col =='wlzt' && keyword[col]!="" && keyword[col] =="已发货"){
+                        otherWhere+=` and wlzt = '已发货' `;
+                    }
+                    if(col =='wlzt' && keyword[col]!="" && keyword[col] =="未发货"){
+                        otherWhere+=` and (wlzt is null or wlzt != '已发货') `;
+
+                    }
+                    if(col =='pc' &&   keyword[col] =="暂不采购"){
+                        otherWhere+=` and (pc = '暂不采购' || pc = '' || pc is null ) `;
+
+                    }
+
+                }
                 if(this.pzgl.sort.order.length==0){
                     this.pzgl.sort.order=[this.pzgl.sort.base,"pc,cpx,wlzt desc","name"];
                 }
@@ -2238,11 +2436,13 @@
                     //cs.openCall("Pzglsave","updatePZGLList",[id]);
                     that.getUploadAction();
                     await cs.executeSql
-                        .cqlQuery("pzgl",`select pzgl.*,concat(rsnum,'/',rspos) as ylbh,concat(banfn,'/',bnfpo) as cgsqxx,case wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew,if(rsnum is null or rsnum = '','',wzdhrq) as wzdhrqnew,case gcyxxx when '001' then '优选'  when '003' then '试用'  when '002' then '限选'  when '004' then '专属'  when '005' then '禁选' else '' end as gcyxxx,case  gcwlcgzt  when '01' then '禁止采购' when '02' then '禁止生产' when '03' then '允许采购' else '' end as gcwlcgzt     from pzgl left join (select  name gcwlbm,loggr gcyxxx,mmsta gcwlcgzt from wlgc where is_deleted ='0' and werks in (select werks xmwerks from xmxx where id ='${id}') and name in (select ifnull(sjbm,wlbh)  from pzgl where is_deleted ='0' and xmxx ='${id}' and wlbh !='9000000005' and wlbh !='9000000005' group by ifnull(sjbm,wlbh) )) a on a.gcwlbm= ifnull(sjbm,pzgl.wlbh)   where xmxx='${id}' and ifnull(zjbm,'')='' and (wlsx != '项目物料' or (wlsx = '项目物料' and wlbh !='D000000959'  and (wlzt is null or wlzt != '已发货') and  (sl<>0 or (sl=0 and bgsl is not null))))  and is_deleted=0   ${orderby}`,1)
+                        .cqlQuery("pzgl",`select pzgl.*,gcwlbm,concat(rsnum,'/',rspos) as ylbh,concat(banfn,'/',bnfpo) as cgsqxx,case wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew,if(rsnum is null or rsnum = '','',wzdhrq) as wzdhrqnew,case gcyxxx when '001' then '优选'  when '003' then '试用'  when '002' then '限选'  when '004' then '专属'  when '005' then '禁选' else '' end as gcyxxx,case  gcwlcgzt  when '01' then '禁止采购' when '02' then '禁止生产' when '03' then '允许采购' else '' end as gcwlcgzt     from pzgl left join (select  name gcwlbm,loggr gcyxxx,mmsta gcwlcgzt from wlgc where is_deleted ='0' and werks in (select werks xmwerks from xmxx where id ='${id}') and name in (select ifnull(sjbm,wlbh)  from pzgl where is_deleted ='0' and xmxx ='${id}' and wlbh !='9000000005' and wlbh !='9000000005' group by ifnull(sjbm,wlbh) )) a on a.gcwlbm= ifnull(sjbm,pzgl.wlbh)   where xmxx='${id}' and ifnull(zjbm,'')='' and ((wlsx != '项目物料' and wlsx != '分包') or  (wlsx = '分包' and (wlzt is null or wlzt != '已发货') and  (sl<>0 or (sl=0 and bgsl is not null))) or (wlsx = '项目物料' and wlbh !='D000000959'  and (wlzt is null or wlzt != '已发货') and  (sl<>0 or (sl=0 and bgsl is not null))))  and is_deleted=0   ${orderby}`,1)
                         .then(function (data) {
-                            let all=fco.open().select().from("pzgl")
-                                .sql(`select * from pzgl where xmxx='${id}' and is_deleted=0 and zjbm !='' and zjbm is not null`);
-                            that.myconsole().log("loadPzgl.all",all);
+
+                            
+                            // let all=fco.open().select().from("pzgl")
+                            //     .sql(`select * from pzgl where xmxx='${id}' and is_deleted=0 and zjbm !='' and zjbm is not null`);
+                            // that.myconsole().log("loadPzgl.all",all);
                             let arr=data.data;
                             for(let a in arr){
                                 if(!arr[a].spzt){
@@ -2250,8 +2450,14 @@
                                 }
                                 arr[a].type="data";
                                 arr[a].oldsl=arr[a].sl;
+                                //add by huangtongxin 2025.02.19
+                                arr[a].oldbgsl = arr[a].bgsl || "";
+                                arr[a].oldwlzcb = arr[a].wlzcb;
+                                arr[a].oldsfct  = arr[a].sfct;
                                 arr[a].oldpc=arr[a].pc;
                                 arr[a].bghsl=arr[a].sl;
+                                arr[a].oldcpx = arr[a].cpx;
+                                arr[a].oldhtbh = arr[a].htbh;
                                 arr[a].order=a*1+1;
                                 let item=arr[a];
                                 //默认成套
@@ -2271,7 +2477,7 @@
                                         }
                                     }
                                 }
-                                that.setChildren(all,item);
+                                // that.setChildren(all,item);
                             }
                             that.formatData(arr);
                             for(let item of arr){
@@ -2412,7 +2618,7 @@
                             otherWhere+=` and wlzt = '已发货' `;
                         }
                         if(col =='wlzt' && keyword[col]!="" && keyword[col] =="未发货"){
-                            otherWhere+=` and (wlzt is null or wlzt != '已发货') `;
+                            otherWhere+=` and (wlzt is null or wlzt != '已发货') and wlsx !='培训物料' `;
                         }
                     }
                     let that=this;
@@ -2422,10 +2628,25 @@
                         this.pzgl.sort.order=[this.pzgl.sort.base,"name"];
                     }
                     let orderby=this.pzgl.sort.order.join();
-                    let allData=[];
                     this.pzgl.loading=true;
+                    // await cs.executeSql
+                    //     .cqlQuery("pzgl",`select pzgl.*,gcwlbm,concat(rsnum,'/',rspos) as ylbh,concat(banfn,'/',bnfpo) as cgsqxx,case wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew,if(rsnum is null or rsnum = '','',wzdhrq) as wzdhrqnew,case gcyxxx when '001' then '优选'  when '003' then '试用'  when '002' then '限选'  when '004' then '专属'  when '005' then '禁选' else '' end as gcyxxx,case  gcwlcgzt  when '01' then '禁止采购' when '02' then '禁止生产' when '03' then '允许采购' else '' end as gcwlcgzt     from pzgl left join (select  name gcwlbm,loggr gcyxxx,mmsta gcwlcgzt from wlgc where is_deleted ='0' and werks in (select werks xmwerks from xmxx where id ='${id}') and name in (select ifnull(sjbm,wlbh)  from pzgl where is_deleted ='0' and xmxx ='${id}' and wlbh !='9000000005' and wlbh !='9000000005' group by ifnull(sjbm,wlbh) )) a on a.gcwlbm= ifnull(sjbm,pzgl.wlbh) where xmxx='${id}' and is_deleted=0 and ifnull(zjbm,'')='' and (wlzt is null or wlzt != '已发货') and (wlsx != '项目物料' and or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null))))   ${orderby}`,1)
+                    //     .then(function (data) {
+                    //         let arr=data.data;
+                    //         for(let a in arr){
+                    //             arr[a].type="data";
+                    //             arr[a].bghsl=arr[a].sl;
+                    //             arr[a].order=a*1+1;
+                    //             arr[a].oldsl=arr[a].sl;
+                    //         }
+                    //         allData=arr;
+                    //     });
+                    // that.formatData(allData);
+                    // for(let item of allData){
+                    //     that.setOldValue(item);
+                    // }
                     await cs.executeSql
-                        .cqlQuery("pzgl",`select *,concat(rsnum,'/',rspos) as ylbh from pzgl where xmxx='${id}' and is_deleted=0 and ifnull(zjbm,'')='' and (wlzt is null or wlzt != '已发货') and (wlsx != '项目物料' or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null))))   ${orderby}`,1)
+                        .cqlQuery("pzgl",`select pzgl.*,gcwlbm,concat(rsnum,'/',rspos) as ylbh,concat(banfn,'/',bnfpo) as cgsqxx,case wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew,if(rsnum is null or rsnum = '','',wzdhrq) as wzdhrqnew,case gcyxxx when '001' then '优选'  when '003' then '试用'  when '002' then '限选'  when '004' then '专属'  when '005' then '禁选' else '' end as gcyxxx,case  gcwlcgzt  when '01' then '禁止采购' when '02' then '禁止生产' when '03' then '允许采购' else '' end as gcwlcgzt   from pzgl left join (select  name gcwlbm,loggr gcyxxx,mmsta gcwlcgzt from wlgc where is_deleted ='0' and werks in (select werks xmwerks from xmxx where id ='${id}') and name in (select ifnull(sjbm,wlbh)  from pzgl where is_deleted ='0' and xmxx ='${id}' and wlbh !='9000000005' and wlbh !='9000000005' group by ifnull(sjbm,wlbh) )) a on a.gcwlbm= ifnull(sjbm,pzgl.wlbh)  where xmxx='${id}' and is_deleted=0 and ifnull(zjbm,'')='' and ((wlsx != '项目物料' and wlsx != '分包'  ) or (wlsx = '分包' and (sl<>0 or (sl=0 and bgsl is not null))) or (wlsx = '项目物料' and wlbh !='D000000959' and (sl<>0 or (sl=0 and bgsl is not null)))) ${otherWhere} ${orderby}`,1)
                         .then(function (data) {
                             let arr=data.data;
                             for(let a in arr){
@@ -2433,24 +2654,14 @@
                                 arr[a].bghsl=arr[a].sl;
                                 arr[a].order=a*1+1;
                                 arr[a].oldsl=arr[a].sl;
-                            }
-                            allData=arr;
-                        });
-                    that.formatData(allData);
-                    for(let item of allData){
-                        that.setOldValue(item);
-                    }
-                    await cs.executeSql
-                        .cqlQuery("pzgl",`select *,concat(rsnum,'/',rspos) as ylbh,concat(banfn,'/',bnfpo) as cgsqxx,case wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew,if(rsnum is null or rsnum = '','',wzdhrq) as wzdhrqnew  from pzgl where xmxx='${id}' and is_deleted=0 and ifnull(zjbm,'')='' and (wlsx != '项目物料' or (wlsx = '项目物料' and wlbh !='D000000959' and (sl<>0 or (sl=0 and bgsl is not null)))) ${otherWhere} ${orderby}`,1)
-                        .then(function (data) {
-                            let arr=data.data;
-                            for(let a in arr){
-                                arr[a].type="data";
-                                arr[a].bghsl=arr[a].sl;
-                                arr[a].order=a*1+1;
-                                arr[a].oldsl=arr[a].sl;
+                                arr[a].oldbgsl = arr[a].bgsl;
+                                arr[a].oldsfct = arr[a].sfct;
+                                arr[a].oldpc = arr[a].pc;
+                                arr[a].oldcpx = arr[a].cpx;
+                                arr[a].oldhtbh = arr[a].htbh;
+                                arr[a].oldwlzcb = arr[a].wlzcb;
                                 that.setOldValue(arr[a]);
-                                that.setChildren(allData,arr[a]);
+                                // that.setChildren(allData,arr[a]);
                             }
                             that.pzgl.data=arr;
                             for(let item of newArr){
@@ -2535,7 +2746,7 @@
                 this.pzgl.bgcx.data.xmdgsdm=xmxx.vbukr;
 
                 cs.executeSql
-                    .cqlQuery("ctjh",`select plbchno,ctpc,bz,xmccrq,fatjhksrq,ctdd,ctsj,sjsj from ctjh where xmxx='${xmid}' and ctpc is not null and is_deleted=0 and xdzt='已提交'`)
+                    .cqlQuery("ctjh",`select plbchno,ctpc,bz,xmccrq,fatjhksrq,ctdd,ctsj,sjsj from ctjh where xmxx='${xmid}' and ctpc is not null and is_deleted=0 and (xdzt='已提交' or xdzt='已修改未提交')`)
                     .then((data)=>{
                         let list=data.data;
                         for(let item of list){
@@ -2563,8 +2774,8 @@
               let xmid = fus.getDetailId();
 
               let ceshi = {
-                className: 'Pzglsave',
-                methodName: 'pzgljzdy',
+                className: 'XmPzglWlupdateUtil',
+                methodName: 'updatePzglByXmId',
                 params: [
                   {
                     argType: 'java.lang.String',
@@ -2640,7 +2851,7 @@
                     }
                 }
                 let xmid=this.pzgl.xmid;
-                let bchts=fco.open().select("ifnull(htbh,'') as htbh").from("bcht").where(`xmbh='${xmid}' and thlx='主合同' and is_deleted = '0'`).list();
+                let bchts=fco.open().select("ifnull(htbh,'') as htbh").from("bcht").where(`xmbh='${xmid}' and thlx in ('主合同','补充合同') and is_deleted = '0'`).list();
                 let htbhs=[];
                 let a="";
                 htbhs.push(a);
@@ -2658,10 +2869,10 @@
                 return header.type=='select';
             },
             dataShowType(header,item,type){
-                if(header.field=="sfct"&&item.wlsx!='非标整机'&&item.wlsx!='分包'){
+                if(header.field=="sfct"&&item.wlsx!='非标整机'&&item.wlsx!='分包'&&item.wlsx!='培训物料'){
                     return type=="select";
                 }
-                if((header.field=="htbh"||header.field=="cpx") &&item.wlsx!='非标整机'&&item.wlsx!='分包'){
+                if((header.field=="htbh"||header.field=="cpx") &&item.wlsx!='非标整机'&&item.wlsx!='分包'&&item.wlsx!='培训物料'){
                     return type=="select";
                 }
                 /*if (header.field == "kcsx") {
@@ -3034,6 +3245,7 @@
                 let data=this.pzgl.data;
                 let updates=[];
                 let inserts=[];
+                let htarr=[];
                 let isSp=typeof(arguments[0])=="function";
                 let orderNo=0;
                 for(let item of data){
@@ -3042,18 +3254,26 @@
                     item.createbyid=userId;
                     item.xmxx=xmid;
                     let fbname = item.name||"未命名分包";
-                    if(!item.htbh&&item.wlsx !="非标整机" &&item.wlsx !="分包" && fbname.indexOf("关联交易") < 0){
+                    if(!item.htbh&&item.wlsx !="非标整机" &&item.wlsx !="分包" &&item.wlsx !="培训物料" && fbname.indexOf("关联交易") < 0){
                         this.warnMsg(`第${orderNo}行：请选择合同编号`);
                         this.isButtonDisabled = false;
                         return false;
                     }
-                    if(item.wlsx!="非标整机" &&item.wlsx !="分包" && fbname.indexOf("关联交易") < 0){
+                    if(item.wlsx!="非标整机" &&item.wlsx !="分包" &&item.wlsx !="培训物料" && fbname.indexOf("关联交易") < 0){
                         if(!item.cpx){
                             this.warnMsg(`第${orderNo}行：请选择产品线`);
                             this.isButtonDisabled = false;
                             return false;
                         }
                     }
+
+                    if((item.gcwlbm=="" || item.gcwlbm ==undefined) && item.wlsx =="项目物料"  && item.pc !="暂不采购"   && item.pc != undefined   && item.pc !=""  && item.wlbh != '9000000005'  && item.wlbh != '9000000006'  ){
+                            this.warnMsg(`第${orderNo}行：物料未扩充工厂，不允许维护批次`);
+                            this.isButtonDisabled = false;
+                            return false;
+
+                    }
+
                     let isNew=item.id.indexOf("new")>-1;
                     let isSplit=item.id.indexOf("split")>-1;
                     if(isNew||isSplit){
@@ -3077,9 +3297,7 @@
                         obj.RSNUM="";
                         obj.RSPOS="";
                         if(obj.name){
-                            if(isSp&&obj.bgsl&&obj.bgsl!=0){
-                                obj.spzt="审批中";
-                            }
+                            
                             obj.wlsx=obj.wlsx||"项目物料";
                             inserts.push(obj);
                         }else{
@@ -3087,14 +3305,6 @@
                             return ;
                         }
                     }else{
-                        if(item.wlsx=="分包"){
-                            if(item.spzt!="审批中"){
-                                //this.toggleSelect(item);
-                                updates.push({id:item.id,bcbgwlbs:item.bcbgwlbs,orderNo,htbh:item.htbh,cpx:item.cpx,bgsl:item.bgsl});
-                                this.myconsole().log("updates1",updates[updates.length-1]);
-                                continue;
-                            }
-                        }
                         let changFields=this.dataIsChange(item);
                         if(item.spzt!="审批中"){
                             changFields.push("bgsl");
@@ -3125,13 +3335,13 @@
                             
                         }
                         this.myconsole().log("update.pzgl",obj);
-                        if((obj.bgsl||obj.pc||isSplit) && obj.wlzt != '已发货'){
+                        if((obj.bgsl||obj.pc||isSplit) && obj.wlzt != '已发货' && obj.spzt != '审批中'){
                             if(isSp&&obj.bgsl&&obj.bgsl!=0){
                                 obj.spzt="审批中";
                             }
                             obj.orderNo=orderNo;
                             this.myconsole().log("doSave.changFields",changFields,orderNo);
-                            if(changFields.length>0){
+                            if(changFields.length>0|| (isSp&&obj.bgsl&&obj.spzt=="审批中")){
                                 //this.toggleSelect(item);
                                 updates.push(obj);
                                 this.myconsole().log("updates2",updates[updates.length-1]);
@@ -3150,58 +3360,135 @@
                 }
                 this.myconsole().log("updates",updates);
                 this.myconsole().log("inserts",inserts);
+                //过滤修改数据
+                //console.log("updates",updates);
+                updates = updates.filter(u => {
+                  return u.sl!=u.oldsl|| u.bgsl != u.oldbgsl ||
+                        u.pc != u.oldpc || u.spzt =='审批中' || u.wlzcb != u.oldwlzcb  || u.htbh != u.oldhtbh || u.cpx != u.oldcpx || u.sfct != u.oldsfct
+              });
+              htarr=updates;
+               console.log("updates",updates);
+               console.log("inserts",inserts);
+              //合并修改数据
+               for(let item of inserts)
+               {
+                  htarr.push(item);
+               }
+               console.log("htarr",htarr);
                 let that=this;
                 let saveData=()=>{
-                    let saved=false;
-                    let msg="";
-                    if(updates.length>0){
-                        updates.forEach(item=>{
-                            item.CCObjectAPI="pzgl";
-                        });
-                        saved=fco.open().update("pzgl").set().list(updates).execute(true);
-                        if(!saved){
-                            msg="配置管理数据修改失败";
-                        }
-                    }else{
-                        saved=true;
-                    }
-                    if(saved&&inserts.length>0){
-                        inserts.forEach(item=>{
-                            item.CCObjectAPI="pzgl";
-                        });
-                        saved=fco.open().insert("pzgl").values(inserts).execute();
-                        if(!saved){
-                            msg="配置管理数据新增失败";
-                        }
-                    }
-                    if(saved){
-                        // cs.openCall("Pzglsave","initWlxqrq",[xmid]);
                         let callback=()=>{
                             this.myconsole().log("loadPzgl回调：",this.pzgl.data);
                         };
                         if(isSp){
+
+							const paramdata = JSON.stringify(htarr);
+                                  var ppssp = {};
+                                  ppssp.className = 'PzglsaveNew';
+                                  ppssp.methodName = 'Savepzgl';
+                                
+                                  let updateUid= 'id_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+                                  ppssp.params = [
+                                    {
+                                      argType: "java.lang.String",
+                                      argValue: paramdata
+                                    }, 
+                                    {
+                                      argType: "java.lang.String",
+                                      argValue: updateUid
+                                    },
+                                    {
+                                      argType: "java.lang.String",
+                                      argValue: xmid
+                                    }
+                                  ];
+  
+                                  let axios = this.resetAxios();
+                                    axios
+                                      .postLight(this.propObj.axiosAddres, ppssp)
+                                      .then((res) => {
+                                        console.log(res);
+                                        console.log(res.data.Success);
+                                        if (res.data.Success) {
+                                            this.$message({
+                                            type: "success",
+                                            message: res.data.msg,
+                                            onClose: () => {
+                                                if(res.data.msg.indexOf("往SAP推送数据失败")>-1)
+                                            {
+                                                window.$CCDK.CCMessage.showMessage(res.data.msg,"error");
+                                                window.alert(res.data.msg);
+                                                return;
+
+                                            }
+                                            }
+                                          });
+
+                                            
+
+                                        } else {
+                                            console.log("保存失败");
+                                        }
+                                      })
+                                      .catch((err) => {
+                                        console.error(err);
+                                        this.$message.error(err);
+                            });
                             callback=arguments[0];
                         }else{
-                            let res=cs.openCall("Pzglsave","queryCb",[xmid]);
-                            this.myconsole().log("Pzglsave.queryCb",res);
-                            this.pzgl.bgjg=res.data;
-                            this.pzgl.bgcxbgjg = res.data;
-                            that.$message({
-                                message: '配管理数据保存成功：'+this.pzgl.bgjg,
-                                type: 'success',
-                                offset: 150
-                            });
-                            if(this.pzgl.bgjg.indexOf("往SAP推送数据失败")>-1)
-                            {
-                                window.$CCDK.CCMessage.showMessage(this.pzgl.bgjg,"error");
-                                window.alert(this.pzgl.bgjg);
+                            
+                            const paramdata = JSON.stringify(htarr);
+                                  var ppsBc = {};
+                                  ppsBc.className = 'PzglsaveNew';
+                                  ppsBc.methodName = 'Savepzgl';
+                                
+                                  let updateUid= 'id_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+                                  ppsBc.params = [
+                                    {
+                                      argType: "java.lang.String",
+                                      argValue: paramdata
+                                    }, 
+                                    {
+                                      argType: "java.lang.String",
+                                      argValue: updateUid
+                                    },
+                                    {
+                                      argType: "java.lang.String",
+                                      argValue: xmid
+                                    }
+                                  ];
+                                    
+                                  let axios = this.resetAxios();
+                                    axios
+                                      .postLight(this.propObj.axiosAddres, ppsBc)
+                                      .then((res) => {
+                                        console.log(res);
+                                        console.log(res.data.Success);
+                                        if (res.data.Success) {
+                                            this.$message({
+                                            type: "success",
+                                            message: res.data.msg,
+                                            onClose: () => {
+                                            if(res.data.msg.indexOf("往SAP推送数据失败")>-1)
+                                            {
+                                                window.$CCDK.CCMessage.showMessage(res.data.msg,"error");
+                                                window.alert(res.data.msg);
 
-                            }
-                        }
-                        that.loadPzgl(callback);
+                                            }
+                                            }
+                                    });
+                        this.loadPzgl(callback);
                     }else {
-                        that.$message.error("配管理数据保存失败！"+msg);
+                        // that.$message.error("配管理数据保存失败！"+msg);
+                        console.log("保存失败");
                     }
+                    })
+                                      .catch((err) => {
+                                        console.error(err);
+                                        this.$message.error(err);
+                                      });                        
+                               }
+                        that.loadPzgl(callback);
                     this.pzgl.btnLoading=false;
                 };
                 this.pzgl.btnLoading=true;
@@ -3332,7 +3619,9 @@
                     }
                     this.myconsole().log("getBgwl.items",log.join());
                     for(let item of items){
-                        if(item.bcbgwlbs==bcbgwlbs){
+                        let slbg=item.bgsl&&item.bgsl!=""&&item.bgsl!=0;
+                    	let isFb=item.wlsx=="分包"&&slbg;
+                        if((slbg||isFb) && item.spzt&&item.spzt !="审批中"){
                             let xmwl=this.copyObject(item,{fields:["wlbh@wlbm","sl","bgsl","bghsl","xmxx","dw","wlsx",
                                     "fbjg","fbsm","cgz@cgzz","zxsj","cbys","wlz","slv"]});
                             xmwl.sfbg="是";
@@ -3357,9 +3646,10 @@
                     open.insert("xmwl").values(bgwls).execute();
                     this.myconsole().log("insert xmwl ",bgwls);
                     // let flag=open.approval().recordId(this.pzgl.bgcx.data.id).fprId(this.pzgl.userId).submit();
-                  let flag=fco.callJava().class("bgcxUtil").method("submitBeforeMethod").params().string(this.pzgl.bgcx.data.id).send();
+                  let flag=fco.callJava().class("bgcxUtilNew").method("submitBeforeMethod").params().string(this.pzgl.bgcx.data.id).send();
                   if(flag){
                         this.successMsg("已提交审批！");
+                        // fus.refreshList();
                         this.pzgl.sp.show=false;
                         this.pzgl.sp.approved=false;
                     }else{
@@ -3567,11 +3857,17 @@
                 for(let arr of items){
                     for(let item of arr){
                         if(item.required){
-                            if(fb[item.field]=="" && item.label.indexOf("分包说明（附件）") < 0){
+                            if((fb[item.field]==""|| fb[item.field]==null) && item.label.indexOf("分包说明（附件）") < 0 && item.label.indexOf("流水号") < 0){
                                 this.warnMsg(item.label+"为必填项！");
                                 return false;
                             }
+                            
+                            if(fb.sfljcg=="是" && (fb.lshs==""|| fb.lshs==null) && item.label.indexOf("流水号") > -1){
+                                this.warnMsg("是否立即采购为是时："+item.label+"为必填项！");
+                                return false;
+                            }
                         }
+                        
                     }
                 }
                 fb.xmxx=this.pzgl.xmid;
@@ -3644,10 +3940,14 @@
                 let fbxx=`<b>分包价格（不含税）：</b>${a(row.fbjg,0)*1}元，<b>税率：</b>${a(row.slv)}，
                 <b>开始执行时间：</b>${dateFormat(row.zxsj)}，
                 <b>分包合同编号：</b>${a(row.fbhtbh)}，<b>采购订单号：</b>${a(row.cgddh)}，<b>采购申请号：</b>${a(row.BANFN)}，
-                <b>入库比例：</b>${a(row.rksl)}，<b>分包类型：</b>${a(row.wlz)}，<b>成本要素：</b>${a(row.cbys)}，
+                <b>入库比例：</b>${a(row.rksl,0)*100}%，<b>分包类型：</b>${a(row.wlz)}，<b>成本要素：</b>${a(row.cbys)}，
                 <b>分包说明（附件）：</b>`;
                 if(href){
-                    fbxx+=`<a style="color:#409eff;" title="点击下载" href="${href}">${row.fbsmList[0].filename}</a>`;
+                    for(let fbsmobj of row.fbsmList){
+                        fbxx+=`<a style="color:#409eff;" title="点击下载" href="${cs.getDownloadUrl(fbsmobj.fileid)}">${fbsmobj.filename}</a>`;
+                    }
+
+                    // fbxx+=`<a style="color:#409eff;" title="点击下载" href="${href}">${row.fbsmList[0].filename}</a>`;
                 }else{
                     fbxx+='无';
                 }
@@ -3658,7 +3958,7 @@
             },
             fbEditable(header,item){
                 let fbname=item.name||"";
-                return item.wlsx=='分包'&&header.field=="name"&&!fbname.startsWith("关联交易")&&this.pzgl.isXmjl;
+                return item.wlsx=='分包'&&header.field=="name"&&!fbname.startsWith("关联交易") && this.pzgl.isXmjl && item.kzear != 'X'  && this.pzgl.xmxx.ymxzbs =="自动生成";
             },
             editFb(item){
                 this.pzgl.fb.title="修改分包";
@@ -3694,16 +3994,10 @@ fbNoSelect(value, field) {
   // 根据条件判断是否需要禁用下拉框
   let sfgllsh=this.pzgl.fb.data.sfgllsh;console.log(sfgllsh);
 
-  if ( (field === 'lshs'|| field === 'sfljcg')  &&(this.pzgl.fb.data.BANFN!== ""&&this.pzgl.fb.data.BANFN!== null &&this.pzgl.fb.data.BANFN!== undefined)) {
-    return true; // 禁用下拉框
-  } else {
-    return false; // 不禁用下拉框
-  }
-},
-fbNoLoad(value) {
-  // 根据条件判断是否显示下拉框
-  let zxbm = fco.callJava().class("GcJkdy").method("getZxbm").params().string(this.pzgl.xmid).send();console.log(zxbm+'部门');console.log(zxbm.data.data+'部门1');
-  if (zxbm.data.data==='存在') {
+  if ( (field === 'lshs'|| field === 'sfljcg'|| field === 'fbjg')  &&(this.pzgl.fb.data.BANFN!== ""&&this.pzgl.fb.data.BANFN!== null &&this.pzgl.fb.data.BANFN!== undefined)  ) {
+    if(field === 'lshs' && (this.pzgl.fb.data.lshs== "" || this.pzgl.fb.data.lshs == null || this.pzgl.fb.data.lshs == undefined)  ){
+            return false; // 禁用下拉框
+    }
     return true; // 禁用下拉框
   } else {
     return false; // 不禁用下拉框
@@ -3798,6 +4092,21 @@ isCreatedAfter(dateString) {
                 let yes=header.field=="name"&&item.wlsjlx=="打包物料"&&item.spzt!="审批中"&&item.dbwlsfycf!="是" && xmxxymxzbs !="" && xmxxymxzbs != undefined;
                 return yes;
             },
+            splitCfwlAble(header,item){
+                let href= window.location.href;
+                this.myconsole().log("href=",href);
+                let yes=href.indexOf("sandbox.lightning.cloudcc.cn")>-1 && item.sl>1 && header.field=="sl" &&  item.wlzt !='已发货' &&  item.kzear !='X';
+                return yes;
+            },
+            splitZjwlAble(header,item){
+                let href= window.location.href;
+                this.myconsole().log("href=",href);
+                let yes=href.indexOf("sandbox.lightning.cloudcc.cn")>-1 && header.field=="wlbh" && item.zjtsbs =='1';
+                if(header.field=="name" ){
+                    console.log(item.zjtsbs);
+                }
+                return yes;
+            },
             split9006(row){
                 this.pzgl.wl9006.parent=row;
                 this.pzgl.wl9006.show=true;
@@ -3805,6 +4114,15 @@ isCreatedAfter(dateString) {
             splitDbwl(row){
                 this.pzgl.dbwl.parent=row;
                 this.pzgl.dbwl.show=true;
+            },
+
+            splitCfwl(row){
+                this.pzgl.cfwl.parent=row;
+                this.pzgl.cfwl.show=true;
+            },
+            splitZjwl(row){
+                this.pzgl.zjwl.parent=row;
+                this.pzgl.zjwl.show=true;
             },
             search9006(option){
                 let cpdm=option.cpdm;
@@ -3851,11 +4169,38 @@ isCreatedAfter(dateString) {
                 res.total=fco.open().select(columns).from(table).where(where).count();
                 return res;
             },
+            searchCfwl(){
+                let res={
+                    list:[],
+                };
+
+                let cfpzglId = this.pzgl.cfwl.parent.id;
+                res.list = fco.open().select("id,sl,ifnull(fhsl,0) fhsl,ifnull(enmng,0) as enmng,wlbh,sjbm,name,concat(rsnum,'/',rspos) as ylbh,ifnull(pc,'暂不采购') as pc").from("pzgl").where(`id='${cfpzglId}' and is_deleted='0'`).list();
+                
+                return res;
+            },
+            searchZjwl(){
+                let res={
+                    list:[],
+                };
+                let zjpzglId = this.pzgl.zjwl.parent.id;
+                let wlbh = this.pzgl.zjwl.parent.wlbh;
+                let name = this.pzgl.zjwl.parent.name;
+                res.list = fco.open().select("'"+wlbh +"' as zjwlbh,'"+name +"' as zjwlmc,zjpz.*").from("zjpz").where(`pzgl='${zjpzglId}' and is_deleted='0'`).list();
+                
+                return res;
+            },
             close9006(){
                 this.pzgl.wl9006.show=false;
             },
             closeDbwl(){
                 this.pzgl.dbwl.show=false;
+            },
+            closeCfwl(){
+                this.pzgl.cfwl.show=false;
+            },
+            closeZjwl(){
+                this.pzgl.zjwl.show=false;
             },
             searchInput9006(keyword){
                 this.myconsole().log("searchInput9006",keyword);
@@ -3985,9 +4330,11 @@ isCreatedAfter(dateString) {
                 // }
             },
             saveDbwl(items,obj){
+                this.isConfirmDisabled = true;
                 if(items.length==0){
                     this.warnMsg("请选择物料！");
                     obj.close=false;
+                    this.isConfirmDisabled = false;
                     return ;
                 }
                 for(let item of items){
@@ -3995,6 +4342,7 @@ isCreatedAfter(dateString) {
                     if(!item.sl){
                         this.warnMsg("请填写选中物料的数量！");
                         obj.close=false;
+                        this.isConfirmDisabled = false;
                         return ;
                     }
                 }
@@ -4027,24 +4375,163 @@ isCreatedAfter(dateString) {
                     this.pzgl.data.push(data);*/
                 }
                 //parent.dbwlsfycf="是";
-                let flag=fco.open().insert("pzgl").values(list).execute();
 
-                if(flag){
-                    this.successMsg("物料拆分保存成功！");
-                    let data = {CCObjectAPI:"pzgl",id:parent.id,dbwlsfycf:"是",sl:0};
-                    fco.open().update("pzgl").set().one(data).execute();
-                    // cs.openCall("Pzglsave","updateDbwlSlToSap",parent.id);
+                cs.executeSql
+                    .cqlQuery("pzgl",`select sl from pzgl where id ='${parent.id}' and sl >0 `)
+                    .then((data)=>{
+                        let arr=data.data;
+                        if(arr.length <1 ){
+                            this.errorMsg("数据已更新，请刷新后再操作。");
+                            return ;
+                        }else{
+                            let flag=fco.open().insert("pzgl").values(list).execute();
+
+                            if(flag){
+                                this.successMsg("物料拆分保存成功！");
+                                let data = {CCObjectAPI:"pzgl",id:parent.id,dbwlsfycf:"是",sl:0};
+                                fco.open().update("pzgl").set().one(data).execute();
+                                // cs.openCall("Pzglsave","updateDbwlSlToSap",parent.id);
+                                let ceshi = {
+                                    className: 'DbwlupdateUtil',
+                                    methodName: 'updateDbwlSlByPzglid',
+                                    params: [
+                                    {
+                                        argType: 'java.lang.String',
+                                        argValue: parent.id
+                                    }
+                                    ],
+                                }
+
+                                this.getAxios(
+                                    window.$CCDK.CCConfig.getSvc()['ccex-apitsf'] + '/api/openCall/common',
+                                    ceshi,(res) => {
+                                    if (res.returnInfo) {
+                                        this.$message.error(res.returnInfo);
+                                    } else {
+                                        console.log(res)
+                                    }
+                                    })
 
 
-                    this.pzgl.wl9006.show=false;
-                    this.pzgl.loading=true;
-                    this.loadPzgl(()=>{
-                        this.pzgl.loading=false;
+                                this.pzgl.wl9006.show=false;
+                                
+                                this.pzgl.loading=true;
+                                this.loadPzgl(()=>{
+                                    this.pzgl.loading=false;
+                                });
+                                this.isConfirmDisabled = false;
+                            }else{
+                                this.errorMsg(fco.message);
+                            }
+                            obj.close=true;
+                            }
                     });
-                }else{
-                    this.errorMsg(fco.message);
+
+
+                
+            },
+            saveCfwl(items,obj){
+                this.isCfConfirmDisabled = true;
+                if(items.length==0){
+                    this.warnMsg("请选择物料！");
+                    obj.close=false;
+                    this.isConfirmDisabled = false;
+                    return ;
                 }
-                obj.close=true;
+                for(let item of items){
+                    let ylbh =item.ylbh;
+                    let pc =item.pc;
+                    if(ylbh != "" && ylbh != undefined  && pc == "暂不采购")
+                    {
+                        this.warnMsg("请先维护拆分物料批次！");
+                        
+                        return;
+                    }
+                    
+                    if(!item.cfsl){
+                        this.warnMsg("请填写拆分数量！");
+                        obj.close=false;
+                        this.isCfConfirmDisabled = false;
+                        return ;
+                    }
+
+                    if(item.cfsl*1 <= 0){
+                        this.warnMsg("拆分数量必须大于0！");
+                        obj.close=false;
+                        this.isCfConfirmDisabled = false;
+                        return ;
+                        
+                    }
+
+                    if(item.cfsl*1 >= item.sl*1){
+                        this.warnMsg("拆分数量必须小于原数量！");
+                        obj.close=false;
+                        this.isCfConfirmDisabled = false;
+                        return ;
+
+                    }
+
+                    if(item.cfsl*1 > (item.sl*1 - item.fhsl*1)){
+                        this.warnMsg("拆分后数量不能小于发货数量！");
+                        obj.close=false;
+                        this.isCfConfirmDisabled = false;
+                        return ;
+
+                    }
+
+                    if(item.cfsl*1 > (item.sl*1 - item.enmng*1)){
+                        this.warnMsg("拆分后数量不能小于提货数！");
+                        obj.close=false;
+                        this.isCfConfirmDisabled = false;
+                        return ;
+
+                    }
+
+                    let Pzglsavecf = {
+                    className: 'Pzglsave',
+                    methodName: 'cfwlslbypzglid',
+                    params: [
+                        {
+                            argType: 'java.lang.String',
+                            argValue: item.id
+                        },
+                        {
+                            argType: 'java.lang.String',
+                            argValue: item.cfsl
+                        }
+                        ,
+                        {
+                            argType: 'java.lang.String',
+                            argValue: item.sl
+                        }
+                        ],
+                    }
+
+                    this.getAxios(
+                        window.$CCDK.CCConfig.getSvc()['ccex-apitsf'] + '/api/openCall/common',
+                        Pzglsavecf,
+                        (res) => {
+                            if (res.data) {
+                                this.$message.error(res.data);
+                                this.pzgl.loading=true;
+                                // this.closeCfwl();
+                                this.loadPzgl(()=>{
+                                    this.pzgl.loading=false;
+                                });
+                            } else {
+                                this.$message.error(res.data);
+                                this.pzgl.loading=true;
+                                obj.close=false;
+                                this.loadPzgl(()=>{
+                                    this.pzgl.loading=false;
+                                });
+                            }
+                        })      
+
+                }
+                
+
+
             },
             checkExcel(file){
                 let types=["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-excel"];
@@ -4559,7 +5046,7 @@ isCreatedAfter(dateString) {
             loadCpxOptions(){
                 let obj={};
                 let xmid=this.pzgl.xmid;
-                let list=fco.open().select().from("xmcpx").where(`xm='${xmid}' and is_deleted='0'`).list();
+                let list=fco.open().select().from("xmcpx").where(`xm='${xmid}' and is_deleted='0' and name !=''`).list();
 
                     for(let item of list){
                     if(!obj[item.htbh]){
@@ -4604,7 +5091,7 @@ isCreatedAfter(dateString) {
                         }
                         tj+=` and id in (select xmcpx from xmcy where cy='${userId}' and xm='${xmid}')`;
                         tj="";
-                        let list=fco.open().select().from("xmcpx").where(`xm='${xmid}' ${tj}`).list();
+                        let list=fco.open().select().from("xmcpx").where(`xm='${xmid}' and is_deleted ='0' and name != '' ${tj}`).list();
                         for(let item of list){
                             cpxs.push(item.name);
                         }
@@ -4860,7 +5347,7 @@ isCreatedAfter(dateString) {
                             header:"计划出厂日期",
                         },
                         {
-                            key:"wzdhrq",
+                            key:"wzdhrqnew",
                             header:"要求物资到货日期",
                         },
                         {

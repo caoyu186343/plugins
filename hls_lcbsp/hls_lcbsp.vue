@@ -42,7 +42,7 @@
     import axios from "../../utils/http";
     import {fccopen as fco} from "../../utils/fccopen";
     import {fengerUtils as fus} from "../../utils/fengerUtils";
-    import dataEdit from "../../plugin/common/dataEditor.vue";
+    import dataEdit from "../../utils/common/dataEditor.vue";
 
     export default {
         name: "lcbsp",
@@ -218,7 +218,11 @@
                             readonly: false,
                             required: true,
                             dateoptions:{
-                               
+                               disabledDate(time) {
+                                    let lcbfprq=this.lcbsp.data.lcbfprq;
+                                    console.log(lcbfprq)
+                                    return time.getTime() > Date.now();
+                                }
                             }
                         },
                         yhqzbg: {
@@ -863,17 +867,55 @@
                 let xmxx=xmxxs[0];
                 this.lcbsp.xmxx=xmxx;
                 let xmxxvbukr = xmxx.vbukr; 
+                let xmxxbgxmxx = xmxx.bgxmxx;
+
+                //主项目编号不为空，当前为子项目
+                if(xmxx.zxmbh==undefined||xmxx.zxmbh==''||xmxx.zxmbh==null){
+                    if(xmxxbgxmxx != undefined && xmxxbgxmxx !='' && xmxxbgxmxx != null && xmxx.name.indexOf("-26")>-1){
+                        let bgxmxxs=fcs.cqlQuery("xmxx",`select xmjl from bgxm where id='${xmxxbgxmxx}'`);
+                        if(bgxmxxs && bgxmxxs[0]){
+                            if(bgxmxxs[0].xmjl==undefined||bgxmxxs[0].xmjl==''||bgxmxxs[0].xmjl==null){
+                                this.warnMsg("请先任命BG项目的项目经理");
+                                this.doCancel();
+                                return false;
+                            }
+                            
+                        }else{
+                            this.warnMsg("查询BG项目失败，请联系管理员。");
+                                this.doCancel();
+                                return false;
+                        }
+                        
+                    }
+
+                }
+
+                let tsxyfpxmid ="";
+                if(xmxx.bxzfpbs==='1'){
+                    tsxyfpxmid = xmid;
+                }
+
                 if(xmxx.ussrqrfs !='PPM' && xmxx.ussrqrfs !='SPM' && !xmxx.xmccrq ){
                     this.warnMsg("请先初始化项目计划");
                     this.doCancel();
                     return false;
                 }
+                
                 if(xmxx.dqlcb==''||xmxx.dqlcb==null){
                     if(xmxx.xmlxx==null||xmxx.xmlxx==''){
                         this.warnMsg(`请先编辑项目，维护项目类型`);
                         return false;
                     }
                 }
+
+                if(xmxx.ymxzbs=='自动生成'){
+                    if(xmxx.xmjlfyshr==null || xmxx.xmjlfyshr==''){
+                        this.warnMsg(`项目一级费用审核人为空，请检查项目执行部门号是否正常，并反馈助理修改；`);
+                        return false;
+                        
+                    }
+                }
+
                 let qzlcb=xmxx.dqlcb||'项目策划';
                 let lcbsps=fcs.cqlQuery("lcbsp",`select * from lcbsp where xmxx='${xmid}' and qzlcb='${qzlcb}' and is_deleted=0`);
                 if(lcbsps.length==0){
@@ -893,9 +935,10 @@
                     }
                     return 0;
                 }
+
                 let lcbsp=lcbsps[0];
                 lcbsp.tpqdbs=xmxx.tpqdbs=="1"?"已通过":"未通过";
-                let xmzy=fco.open().select().from("xmzy").where(`xm='${xmid}' and dqlcb like '%${lcbsp.name}%'`).one();
+                let xmzy=fco.open().select().from("xmzy").where(`xm='${xmid}' and dqlcb like '%${lcbsp.name}%' and is_deleted ='0' `).one();
                 lcbsp.xmzhk=xmxx.xmzhkbl;
                 lcbsp.hte=xmxx.hte;
                 if(xmzy){
@@ -927,7 +970,8 @@
                             // 获取当月第一天
                             let firstDay = new Date(year, month, 1);
                             if(lcbsp.name=="系统投运" ){
-                                a = time.getTime() > Date.now() || time.getTime() < before || time.getTime() < firstDay ;
+                                let tpysbj =xmxx.tpysbj;
+                                a = time.getTime() > Date.now() || time.getTime() < before || (time.getTime() < firstDay && tpysbj!='1' ) ;
                             }
                             
                             if(lcbsp.name=="最终验收" ){
@@ -939,6 +983,17 @@
                             return a;
                         }
                     };
+
+                    this.lcbsp.items.xmccrq.dateoptions={
+                        disabledDate(time) {
+                            let before=new Date(lcbsp.lcbfprq);
+                            let a = time.getTime() > Date.now() || time.getTime() < before || time.getTime() < before;
+
+
+                            return a;
+                        }
+                    };
+
                 }
                 //lcbsp.name="项目关闭";
                 if(lcbsp.name=="项目启动"){
@@ -1015,9 +1070,11 @@
                     return ;
                 }
 
+                
+
                 if(lcbsp.name=="系统投运" || lcbsp.name=="最终验收"){
                     let where="((wlsx='项目物料' and sl <>0 and (zjbm is null or zjbm='') and (kzear!='X' or kzear is null)   and wlbh !='D000000959'  and wlbh !='3200028137'  and wlbh !='3200028129') or (wlsx='非标整机' and (kzear!='X' or kzear is null) ) or (wlsx='分包' and sl<>0 and (kzear!='X' or kzear is null) ))" +
-                        ` and xmxx='${xmid}' and is_deleted = '0' and xmxx !='a0120237AD9F7D5vD9QY' `;
+                        ` and xmxx='${xmid}' and is_deleted = '0' and xmxx !='${tsxyfpxmid}' `;
                     let pzgls=fco.open().select("*").from("pzgl")
                         .where(where)
                         .list();
@@ -1042,12 +1099,28 @@
                         this.doCancel();
                     }
                 }
+
+
+                if(lcbsp.name=="系统投运"){
+                    //主项目编号不为空，当前为子项目
+                    if(xmid){
+                        //查主项目信息
+                        let parent=fco.open().select().from("xmxx").where(`zxmbh='${xmid}' and is_deleted ='0' and prcsrqrfs!='PPM' and prcsrqrfs !='SPM'  `).one(); //
+                        //主项目当前里程碑为空，提示主项目未启动
+                        if(parent != null && parent.dqlcb !='服务完成' && parent.dqlcb !='系统投运' && parent.dqlcb !='最终验收' && parent.dqlcb !='项目关闭' && parent.dqlcb !='质保完成'){
+                            
+                            this.warnMsg("子项目" + parent.name + parent.post1 +"未投运，需投运后才能翻牌主项目！");
+                            this.doCancel();
+                        }
+                    }
+                }
+
                 if(lcbsp.name=="项目出厂" || lcbsp.name=="开箱验收"){
 
 
 
                     let where="((wlsx='项目物料' and sl <>0 and (zjbm is null or zjbm='') and wlbh !='9000000006'  and wlbh !='3200028137'  and wlbh !='3200028129' and wlbh !='3200053967'  and wlbh !='1200419778' and wlbh !='D000000959'   and (kzear!='X' or kzear is null) or (wlsx='非标整机' and (kzear!='X' or kzear is null) )))" +
-                        ` and xmxx='${xmid}' and is_deleted = '0' and xmxx !='a0120242E7A70BBFKGzr' and (sl >0 or (sl = 0 and bgsl is not null and bgsl != 0) )`;
+                        ` and xmxx='${xmid}' and is_deleted = '0' and xmxx !='${tsxyfpxmid}' and (sl >0 or (sl = 0 and bgsl is not null and bgsl != 0) )`;
                     let pzgls=fco.open().select("*").from("pzgl")
                         .where(where)
                         .list();
@@ -1072,7 +1145,7 @@
 
                     }
                     if(lcbsp.name=="项目出厂" ){
-                        let fbwhere=`wlsx='分包' and sl <>0  and xmxx='${xmid}' and is_deleted = '0' and (kzear is null or kzear!='X')  and (BANFN is null or BANFN='') and name not like '关联交易-分包料%'`;
+                        let fbwhere=`wlsx='分包' and sl <>0  and xmxx='${xmid}' and xmxx !='${tsxyfpxmid}' and is_deleted = '0' and (kzear is null or kzear!='X')  and (BANFN is null or BANFN='') and name not like '关联交易-分包料%'`;
                         let fbLsit=fco.open().select("id").from("pzgl")
                             .where(fbwhere)
                             .list();
@@ -1089,7 +1162,7 @@
 
                     }
                     if(lcbsp.name=="开箱验收" ){
-                        let fbwhere=`wlsx='分包' and sl <>0  and xmxx='${xmid}' and is_deleted = '0'  and (kzear is null or kzear!='X') and (cgddh is null or cgddh='')  and name not like '关联交易-分包料%' `;
+                        let fbwhere=`wlsx='分包' and sl <>0  and xmxx='${xmid}' and xmxx !='${tsxyfpxmid}' and is_deleted = '0'  and (kzear is null or kzear!='X') and (cgddh is null or cgddh='')  and name not like '关联交易-分包料%' `;
                         let fbLsit=fco.open().select("id").from("pzgl")
                             .where(fbwhere)
                             .list();
@@ -1100,6 +1173,20 @@
                                 return false;
                             });
                             this.warnMsg("有分包未生成采购订单，不允许翻牌！");
+                            this.doCancel();
+                        }
+
+                        let kxdwhere=`is_deleted = '0' and and xmxx='${xmid}'  and ((recordtype='20245FD3097B1CEdiVt2' and ((status !='审核通过' and status!='审批完成')  or status is null) ) or ( recordtype='202400A79596C34J07uG' and ZHYDZT='发货完成')) `;
+                        let kxdLsit=fco.open().select("id").from("hyd")
+                            .where(kxdwhere)
+                            .list();
+                        if(kxdLsit.length>0){
+                            this.lcbsp.disabled=true;
+                            this.changeItems((item)=>{
+                                item.readonly=true;
+                                return false;
+                            });
+                            this.warnMsg("有开箱单未维护，不允许翻牌！");
                             this.doCancel();
                         }
 
@@ -1196,11 +1283,20 @@
                     //主项目编号不为空，当前为子项目
                     if(xmId){
                         //查主项目信息
-                        let parent=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0'`).one();
-                        //主项目当前里程碑为空，提示主项目未启动
-                        if(parent != null && parent.dqlcb !='服务完成' && parent.dqlcb !='系统投运' && parent.dqlcb !='最终验收' && parent.dqlcb !='项目关闭' && parent.dqlcb !='质保完成'){
-                            return "子项目" + parent.name + parent.post1 +"未投运，需投运后才能翻牌主项目！";
+                        let parentList=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0'  `).list();
+                        if(parentList!=null){
+                            for (let parent of parentList) {
+                                //主项目当前里程碑为空，提示主项目未启动
+                                if(parent != null && parent.dqlcb !='服务完成' && parent.dqlcb !='系统投运' && parent.dqlcb !='最终验收' && parent.dqlcb !='项目关闭' && parent.dqlcb !='质保完成'){
+                                    return "子项目" + parent.name + parent.post1 +"未投运，需投运后才能翻牌主项目！";
+                                }
+                                
+                            }
+                            // let parent=parentList;
+                            
+
                         }
+                        
                     }
                 }
 
@@ -1209,10 +1305,15 @@
                     //主项目编号不为空，当前为子项目
                     if(xmId){
                         //查主项目信息
-                        let parent=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0'`).one();
+                        let parentList=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0'  `).list();
+                        if(parentList!=null){
+                            for (let parent of parentList) {
+                                //主项目当前里程碑为空，提示主项目未启动
                         //主项目当前里程碑为空，提示主项目未启动
-                        if(parent != null && parent.dqlcb !='最终验收' && parent.dqlcb !='项目关闭' && parent.dqlcb !='质保完成'){
-                            return "子项目" + parent.name + parent.post1 +"未“最终验收”翻牌，需验收后才能翻牌主项目！";
+                                if(parent != null && parent.dqlcb !='服务完成' && parent.dqlcb !='系统投运' && parent.dqlcb !='最终验收' && parent.dqlcb !='项目关闭' && parent.dqlcb !='质保完成'){
+                                    return "子项目" + parent.name + parent.post1 +"未“最终验收”翻牌，需验收后才能翻牌主项目！";
+                                }
+                            }
                         }
                     }
                 }
@@ -1222,10 +1323,14 @@
                     //主项目编号不为空，当前为子项目
                     if(xmId){
                         //查主项目信息
-                        let parent=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0'`).one();
+                        let parentList=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0'`).list();
                         //主项目当前里程碑为空，提示主项目未启动
-                        if(parent != null && parent.dqlcb !='服务完成'){
-                            return "子项目" + parent.name + parent.post1 +"未翻牌“服务完成”，需验翻牌后才能翻牌主项目！";
+                        if(parentList!=null){
+                            for (let parent of parentList) {
+                                if(parent != null && parent.dqlcb !='服务完成'){
+                                    return "子项目" + parent.name + parent.post1 +"未翻牌“服务完成”，需验翻牌后才能翻牌主项目！";
+                                }
+                            }
                         }
                     }
                 }

@@ -59,7 +59,7 @@
           fullscreenLoading: false,
           componentInfo: {
             component: "hls-xsgj-mllist",
-            compName: "跟进线索模态框",
+            compName: "批量申请关闭",
             icon: "#icon-anniu",
             sort: 1,
             bizType: "自定义组件",
@@ -261,7 +261,7 @@
         // console.log("当前组件：hls_sczz.vue");
         // this.getsczz();
         this.loadZzhy();
-        this.loadKh();
+        //this.loadKh();
         // fco.init().username(this.elePropObj.username).password(this.elePropObj.password).init();
   
       },
@@ -326,7 +326,7 @@
           fco.init().username(this.elePropObj.username).password(this.elePropObj.password).init();
           let fcs = this.changeFcs();
           this.zzhyOptions = fcs.cqlQuery("dataOption", `select dvalue,dlabel from dataOption where dtype= '杭和装置行业' and is_deleted = 0 order by dorder asc`);
-          this.dqyyselectOptions = fcs.cqlQuery("dataOption", `select dvalue,dlabel from dataOption where dtype= '线索放弃类型' and is_deleted = 0 order by dorder asc`);
+          this.dqyyselectOptions = fcs.cqlQuery("dataOption", `select dvalue,dlabel from dataOption where dtype= '线索放弃类型' and dlabel !='与已建立的商机重复' and is_deleted = 0 order by dorder asc`);
         },
         onCancel() {
           let dqyyselectvale = this.gjxx.dqyyselect;
@@ -343,9 +343,9 @@
               this.gjxx.dqyy = "其他："+ this.gjxx.dqyy;
           }
 
-            console.log(localStorage.getItem('customPageDialogParams'))
-            let idsKey = JSON.parse(localStorage.getItem('customPageDialogParams')).idsKey;
-            let ids = localStorage.getItem(idsKey);
+            console.log(localStorage.getItem('xsxxids'))
+            let idsKey =localStorage.getItem('xsxxids');
+            let ids = idsKey;
             if (!this.isEmpty(ids)) {
               let result = fco.callJava().class("Xsxx").method("bacthDroppedztandyy").params().string(ids).string(this.gjxx.dqyy).send();
               if (result.data.code == 200) {

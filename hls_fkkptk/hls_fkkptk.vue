@@ -89,7 +89,7 @@
   import axios from "../../utils/http";
   import {fccopen as fco} from "../../utils/fccopen";
   import {fengerUtils as fus} from "../../utils/fengerUtils";
-  import selectDialog from "../common/selectDialog";
+  import selectDialog from "../../utils/common/selectDialog";
   
   export default {
     name: "fkkptk",
@@ -810,20 +810,23 @@
           fq[item.fq].data.push({...item});
         }
         for(let id in fq){
-          let fkbl=0;
-          let kpbl=0;
-          let obj=fq[id];
+          let fkbl = 0;
+          let kpbl = 0;
+          let obj = fq[id];
+          
           for(let data of obj.data){
-            data.fkbl=data.fkbl||0;
-            data.kpbl=data.kpbl||0;
-            fkbl+=data.fkbl*1;
-            kpbl+=data.kpbl*1;
+              data.fkbl = data.fkbl || 0;
+              data.kpbl = data.kpbl || 0;
+              fkbl += data.fkbl * 1;
+              kpbl += data.kpbl * 1;
           }
-          if(fkbl!=100){
-            return `同一分期【${obj.name}】付款比例之和必须为100%`;
+          
+          
+          if(parseFloat(fkbl.toFixed(2)) !== 100){
+              return `同一分期【${obj.name}】付款比例之和必须为100%`;
           }
-          if(kpbl!=100){
-            return `同一分期【${obj.name}】开票比例之和必须为100%`;
+          if(parseFloat(kpbl.toFixed(2)) !== 100){
+              return `同一分期【${obj.name}】开票比例之和必须为100%`;
           }
         }
   

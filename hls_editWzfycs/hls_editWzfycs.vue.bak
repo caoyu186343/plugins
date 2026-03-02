@@ -1,0 +1,1715 @@
+<template>
+    <div class="wzfy"
+         v-loading="wzfy.loading.state"
+         :element-loading-text="wzfy.loading.text"
+    >
+        <el-row>
+            <el-col>
+                <el-tabs v-model="wzfy.tab">
+                    <el-tab-pane v-for="name in wzfy.tabs" :key="name" :label="wzfy[name].label" :name="name" class="dataBox">
+                        <data-edit :name="name"
+                                   v-if="isGrid(name)"
+                                   :items="wzfy[name].items"
+                                   :length="wzfy[name].length"
+                                   :span="wzfy[name].span"
+                                   :data="wzfy[name].data[0]"
+                                   :upload="getUploadParams"
+                                   @download="downloadFile"
+                                   :list-file="listFile"
+                        >
+                            <el-autocomplete slot="base_shdz_f7"
+                                             slot-scope="scope"
+                                             v-model="scope.data.shdz"
+                                             :size="wzfy.size.input"
+                                             :fetch-suggestions="((q,c)=>querySearch(q,c,'base',scope.item))"
+                                             :placeholder="scope.item.placeholder"
+                                             @select="((item)=>searchSelect(item,0,'base',scope.item))"
+                                             popper-class="searchList"
+                                             @blur="dataBlur(scope.data,'base',scope.item);"
+                                             style="width:100%;"
+                            >
+                                <i slot="suffix"
+                                   class="el-icon-search"
+                                   style="margin-top:10px;cursor:pointer;"
+                                   @click="showSearch(0,'base',scope.item);"
+                                ></i>
+                                <template slot-scope="{item}">
+                                    <div>{{item.option.text}}</div>
+                                </template>
+                            </el-autocomplete>
+                        </data-edit>
+                        <el-row v-if="isList(name)">
+                            <el-col>
+                                <el-table
+                                        :data="wzfy[name].data"
+                                        :size="wzfy.size.table"
+                                        height="50vh"
+                                        border
+                                        stripe
+                                >
+                                    <el-table-column
+                                            width="80"
+                                    >
+                                        <template slot="header">
+                                            <div class="center">
+                                                操作
+                                                
+                                            </div>
+                                        </template>
+                                        <template slot-scope="scope">
+                                            <div class="center">
+                                                <el-link
+                                                        :underline="false"
+                                                        type="primary"
+                                                        @click="removeRow(scope.$index,name);"
+                                                >删除</el-link>
+                                            </div>
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column
+                                            v-for="index in wzfy[name].length"
+                                            :key="index"
+                                            :width="wzfy[name].items[`f${index}`].width"
+                                    >
+                                        <template slot="header">
+                                            <div class="center">
+                                                <span v-if="wzfy[name].items[`f${index}`].required" class="star">*</span>
+                                                {{wzfy[name].items[`f${index}`].label}}
+                                            </div>
+                                        </template>
+                                        <template slot-scope="scope">
+                                            <el-select v-if="isSelect(wzfy[name].items[`f${index}`],scope.row)"
+                                                       v-model="scope.row[wzfy[name].items[`f${index}`].field]"
+                                                       :placeholder="wzfy[name].items[`f${index}`].placeholder"  :size="wzfy.size.input"
+                                            >
+                                                <el-option v-for="(item,sopt) in formatOptions(name,index)"
+                                                           :key="sopt"
+                                                           :label="item.label"
+                                                           :value="item.value"
+                                                ></el-option>
+                                            </el-select>
+                                            <el-autocomplete v-else-if="isSearch(wzfy[name].items[`f${index}`],scope.row)"
+                                                             v-model="scope.row[wzfy[name].items[`f${index}`].field]"
+                                                             :size="wzfy.size.input"
+                                                             :fetch-suggestions="((q,c)=>querySearch(q,c,name,wzfy[name].items[`f${index}`]))"
+                                                             :placeholder="wzfy[name].items[`f${index}`].placeholder"
+                                                             @select="((item)=>searchSelect(item,scope.$index,name,wzfy[name].items[`f${index}`]))"
+                                                             popper-class="searchList"
+                                                             @blur="dataBlur(scope.row,name,wzfy[name].items[`f${index}`]);"
+                                                             :disabled="wzfy[name].items[`f${index}`].label == '物料名称' && !isEmpty(scope.row.id)"
+                                            >
+                                                <i slot="suffix"
+                                                   class="el-icon-search"
+                                                   style="margin-top:10px;cursor:pointer;"
+                                                   @click="showSearch(scope.$index,name,wzfy[name].items[`f${index}`]);"
+                                                ></i>
+                                                <template slot-scope="{ item }">
+                                                    <div>{{item.option.text}}</div>
+                                                </template>
+                                            </el-autocomplete>
+                                            <el-input v-else
+                                                      v-model="scope.row[wzfy[name].items[`f${index}`].field]"
+                                                      :size="wzfy.size.input"
+                                                      :disabled="isDisabled(wzfy[name].items[`f${index}`],scope.row)"
+                                                      :readonly="isDisabled(wzfy[name].items[`f${index}`],scope.row)"
+                                                      :type="inputType(wzfy[name].items[`f${index}`],scope.row)"
+                                                      :clearable="wzfy[name].items[`f${index}`].type!='number'"
+                                                      @input="dataInput(scope.row,name,wzfy[name].items[`f${index}`]);"
+                                                      :placeholder="wzfy[name].items[`f${index}`].placeholder"
+                                            ></el-input>
+                                        </template>
+                                    </el-table-column>
+                                </el-table>
+                            </el-col>
+                        </el-row>
+                    </el-tab-pane>
+                </el-tabs>
+            </el-col>
+            <el-col class="btnsBox">
+                <el-button
+                        :size="wzfy.size.button"
+                        style="margin: 1em;"
+                        @click="doCancel"
+                >取消</el-button>
+                <el-button
+                        type="primary"
+                        :size="wzfy.size.button"
+                        style="margin: 1em;"
+                        @click="doSave"
+                >保存</el-button>
+            </el-col>
+        </el-row>
+        <select-dialog :show="wzfy.select.show"
+                       :title="wzfy.select.title"
+                       :search="loadSelect"
+                       :header="wzfy.select.header"
+                       :single="wzfy.select.single"
+                       @confirm="setSelect"
+                       @close="closeSelect"
+        >
+        </select-dialog>
+        <slot :data="wzfy"></slot>
+    </div>
+</template>
+
+<script>
+    import axios from "../../utils/http";
+    import {fccopen as fco} from "../../utils/fccopen";
+    import {fengerUtils as fus} from "../../utils/fengerUtils";
+    import dataEdit from "../../plugin/common/dataEdit.vue";
+    import selectDialog from "../../plugin/common/selectDialog.vue";
+
+    export default {
+        name: "wzfyeditcs",
+        components: {
+            dataEdit,
+            selectDialog,
+        },
+        props: {
+            elePropObj: {
+                type: Object,
+                default: () => ({
+                    username: "lijun1@cloudcc.com",
+                    password: "cloudcc2022",
+                    dialogTitle:"编辑发运管理",
+                }),
+            },
+            eleEventObj: {
+                type: Object,
+                default: () => ({
+                    myCreated: `function created(self) {
+           // self即this,本组件的vue实例
+          }`,
+                    myMounted: `function mounted(self) {
+           // self即this,本组件的vue实例
+          }`,
+                    myDestroyed: `function destroyed(self) {
+           // self即this,本组件的vue实例
+          }`,
+                    myMouseover: `function myMouseover(self) {
+           // self即this,本组件的vue实例
+          }`,
+                }),
+            },
+            version: {
+                type: String,
+                default: "",
+            },
+        },
+        data() {
+            return {
+                //自定义data开始
+                console:{
+                    log(){},
+                    warn(){},
+                    error(){},
+                },
+                test:{
+                    show:false,
+                    logs:[],
+                },
+                wzfy: {
+                    loading:{
+                        state:true,
+                        text:"",
+                        icon:"",
+                    },
+                    size: {
+                        input: "small",
+                        table: "small",
+                        button: "small"
+                    },
+                    detailId: "a0120239A3F7CBB1zPci",
+                    userId: "0052023A7ADB1AEZkBN3",
+                    xmxx:{},
+                    select:{
+                        show:false,
+                        header:[],
+                        type:"",
+                        single:false,
+                    },
+                    tabs:["base","fywl",],
+                    tab:"base",
+                    base:{
+                        label:"基本信息",
+                        layout:"grid",
+                        length:14,
+                        span:8,
+                        index:0,
+                        copy:{
+                            shdz:{
+                                fields:["id@fydzs","name@shdz","shr","lxdh@shrlxdh","lxyx@shrlxyx"]
+                            },
+                        },
+                        select:{
+                            shdz:{
+                                single:true,
+                                title:"选择收货地址",
+                                error:"请至少选择一条收货地址！",
+                                condition:" and is_deleted=0 and spzt='审批完成' and isyx=1",
+                                header:[
+                                    {
+                                        label:"收货地址",
+                                        field:"name",
+                                    },
+                                    {
+                                        label:"收货人",
+                                        field:"shr",
+                                    },
+                                    {
+                                        label:"联系电话",
+                                        field:"lxdh",
+                                    },
+                                    {
+                                        label:"联系邮箱",
+                                        field:"lxyx",
+                                    },
+                                ],
+                            }
+                        },
+                        empty:{
+                            fybh:"",
+                            fylx:"",
+                            fywtr:"",
+                            fywtrxm:"",
+                            lxdh:"",
+                            lxyx:"",
+                            fyjhrq:"",
+                            fydzs:"",
+                            shdz:"",
+                            shrlxyx:"",
+                            shr:"",
+                            shrlxdh:"",
+                            dcfy:"是",
+                            sfzcfy:"否",
+                            fj:"",
+                            bz:"",
+                        },
+                        data:[
+                            {
+                                fybh:"",
+                                fylx:"",
+                                fywtr:"",
+                                fywtrxm:"",
+                                lxdh:"",
+                                lxyx:"",
+                                fyjhrq:"",
+                                fydzs:"",
+                                shdz:"",
+                                shrlxyx:"",
+                                shr:"",
+                                shrlxdh:"",
+                                dcfy:"是",
+                                sfzcfy:"否",
+                                fj:"",
+                                bz:"",
+                            }
+                        ],
+                        items: {
+                            f1:{
+                                label:"发运编号",
+                                field:"fybh",
+                                type:"text",
+                                show: false,
+                                readonly: true,
+                                required: false,
+                                placeholder: "系统自动生成",
+                            },
+                            f2:{
+                                label:"发运类型",
+                                field:"fylx",
+                                type:"select",
+                                show: true,
+                                readonly: true,
+                                required: true,
+                                placeholder: "请选择发运类型",
+                                options:["项目发运-公司发运"],
+                            },
+                            f3:{
+                                label:"发运委托人",
+                                field:"fywtrxm",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: true,
+                            },
+                            f4:{
+                                label:"委托人联系电话",
+                                field:"lxdh",
+                                type:"text",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请输入委托人联系电话",
+                            },
+                            f5:{
+                                label:"委托人联系邮箱",
+                                field:"lxyx",
+                                type:"text",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请输入委托人联系邮箱",
+                            },
+                            f6:{
+                                label:"发运计划日期",
+                                field:"fyjhrq",
+                                type:"date",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请输入发运计划日期",
+                                dateoptions:{
+                                    disabledDate(time) {
+                                        let now=new Date();
+                                        let t1=[now.getFullYear(),now.getMonth()+1,now.getDate()];
+                                        let today=new Date(t1.join("-"));
+                                        return time.getTime() < today.getTime();
+                                    }
+                                },
+                            },
+                            f7:{
+                                label:"收货地址",
+                                field:"shdz",
+                                type:"custom",
+                                show: true,
+                                readonly: true,
+                                required: true,
+                                placeholder: "请选择收货地址",
+                            },
+                            f10:{
+                                label:"收货人联系邮箱",
+                                field:"shrlxyx",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                            },
+                            f8:{
+                                label:"收货人",
+                                field:"shr",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                                validate(val,obj){
+                                    if(val){
+                                        return "";
+                                    }
+                                    if(obj.shdz){
+                                        return `请完善收货地址【${obj.shdz}】的收货人`;
+                                    }
+                                    return "请选择收货地址";
+                                },
+                            },
+                            f9:{
+                                label:"收货人联系电话",
+                                field:"shrlxdh",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                                validate(val,obj){
+                                    if(val){
+                                        return "";
+                                    }
+                                    if(obj.shdz){
+                                        return `请完善收货地址【${obj.shdz}】的收货人联系电话`;
+                                    }
+                                    return "请选择收货地址";
+                                },
+                            },
+                            f11:{
+                                label:"单次发运",
+                                field:"dcfy",
+                                type:"radio",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请选择单次发运",
+                                options:["是","否",],
+                            },
+                            f12:{
+                                label:"是否专车发运",
+                                field:"sfzcfy",
+                                type:"radio",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请选择是否专车发运",
+                                options:["是","否",],
+                            },
+                            f13:{
+                                label:"附件",
+                                field:"fj",
+                                type:"file",
+                                show: false,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请上传附件",
+                                button:"选择附件",
+                            },
+                            f14:{
+                                label:"备注",
+                                field:"bz",
+                                type:"textarea",
+                                show: true,
+                                readonly: false,
+                                required: false,
+                                placeholder: "请输入备注",
+                            },
+                        },
+                    },
+                    other:{
+                        label:"其他信息",
+                        layout:"grid",
+                        length:8,
+                        span:8,
+                        data:[
+                            {
+                                wtsj:"",
+                                cys:"",
+                                zyd:"",
+                                wldh:"",
+                                dhsj:"",
+                                kxsj:"",
+                            }
+                        ],
+                        items: {
+                            f1:{
+                                label:"委托时间",
+                                field:"wtsj",
+                                type:"date",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请选择委托时间",
+                            },
+                            f2:{
+                                label:"承运商",
+                                field:"cys",
+                                type:"text",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请输入承运商",
+                            },
+                            f3:{
+                                label:"装运点",
+                                field:"zyd",
+                                type:"text",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请输入装运点",
+                            },
+                            f4:{
+                                label:"物流单号",
+                                field:"wldh",
+                                type:"text",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请输入物流单号",
+                            },
+                            f5:{
+                                label:"到货时间",
+                                field:"dhsj",
+                                type:"date",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请选择到货时间",
+                            },
+                            f6:{
+                                label:"开箱时间",
+                                field:"kxsj",
+                                type:"datetime",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请选择开箱时间",
+                                valueformat:"yyyy-MM-dd HH:mm:ss",
+                            },
+                        },
+                    },
+                    system:{
+                        label:"系统信息",
+                        layout:"grid",
+                        length:2,
+                        span:8,
+                        data:[
+                            {
+                                xm:"",
+                                xmbh:"",
+                                xmmc:"",
+                            }
+                        ],
+                        items: {
+                            f1:{
+                                label:"项目",
+                                field:"xmbh",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                            },
+                            f2:{
+                                label:"项目名称",
+                                field:"xmmc",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                            },
+                        },
+                    },
+                    fywl:{
+                        label:"发运物料",
+                        layout:"list",
+                        empty:{
+                            wlmc:"",
+                            wlbm:"",
+                            sjbm:"",
+                            sqfysl:"",
+                            wzsx:"",
+                            dw:"",
+                            kcdd:"",
+                            sl:"",
+                            yfhsl:"",
+                            sysl:"",
+                            pzgl:"",
+                            fygl:"",
+                            fyglzx:"",
+                        },
+                        data:[
+                            {
+                                wlmc:"",
+                                wlbm:"",
+                                sjbm:"",
+                                sqfysl:"",
+                                wzsx:"",
+                                dw:"",
+                                kcdd:"",
+                                sl:"",
+                                yfhsl:"",
+                                sysl:"",
+                                pzgl:"",
+                                fygl:"",
+                                fyglzx:"",
+                            }
+                        ],
+                        dels:[],
+                        length:7,
+                        index:0,
+                        copy:{
+                            wlmc:{
+                                fields:["id@pzgl","name@wlmc","wlbh@wlbm","wlsx@wzsx","dw","kfysl@sl","kfysl@sqfysl","fhsl@yfhsl"]
+                            },
+                        },
+                        select:{
+                            wlmc:{
+                                single:false,
+                                condition:" and (spzt<>'审批中' or spzt is null) and is_deleted=0 " +
+                                    "and (wlsx  = '非标整机' or (wlsx = '项目物料' and  pc<>'暂不采购')) " +
+                                    "and (zjbm is null or zjbm='') and sl>ifnull(fhsl,0)",
+                                orderBy:" order by wlsx ",
+                                kcqk:"",
+                                title:"选择发运物料",
+                                error:"请至少选择一条发运物料！",
+                                header:[
+                                    {
+                                        label:"物料名称",
+                                        field:"name",
+                                    },
+                                    {
+                                        label:"物料编码",
+                                        field:"wlbh",
+                                    },
+                                    {
+                                        label:"物料属性",
+                                        field:"wlsx",
+                                    },
+                                    {
+                                        label:"数量",
+                                        field:"kfysl",
+                                    },
+                                    {
+                                        label:"单位",
+                                        field:"dw",
+                                    },
+                                    {
+                                        label:"批次",
+                                        field:"pc",
+                                    },
+                                ],
+                            }
+                        },
+                        items:{
+                            f1:{
+                                label:"物料名称",
+                                field:"wlmc",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: true,
+                                placeholder: "请选择发运物料",
+                            },
+                            f2:{
+                                label:"物料编码",
+                                field:"wlbm",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                            },
+                            f3:{
+                                label:"技术型号",
+                                field:"sjbm",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                            },
+                            f5:{
+                                label:"申请发运数量",
+                                field:"sqfysl",
+                                type:"number",
+                                show: true,
+                                readonly: false,
+                                required: true,
+                                placeholder: "请输入申请发运数量",
+                            },
+                            f7:{
+                                label:"物资属性",
+                                field:"wzsx",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                            },
+                            f6:{
+                                label:"单位",
+                                field:"dw",
+                                type:"text",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                            },
+                            f4:{
+                                label:"数量",
+                                field:"sl",
+                                type:"number",
+                                show: true,
+                                readonly: true,
+                                required: false,
+                            },
+                            f8:{
+                                label:"是否装机",
+                                field:"sfzj",
+                                type:"select",
+                                show: true,
+                                readonly: false,
+                                required: false,
+                                options:["是","否"],
+                            },
+                        },
+                    },
+                },
+                //自定义data结束
+                fullscreenLoading: false,
+                componentInfo: {
+                    component: "editwzfy-componentcs",
+                    // 按钮
+                    compName: "编辑发运管理",
+                    icon: "#icon-anniu",
+                    sort: 1,
+                    bizType: "组件类型",
+                    compDesc: "编辑发运管理",
+                    /* 组件分类：
+         * private：私有组件（自己组织可见）
+         * beta：组件测试版本
+         */
+                    category: "private", // public  private
+                    version: "0.0.1",
+                },
+                style: {
+                    unit: "px",
+                    width: 72,
+                    height: 38,
+                    top: 0,
+                    left: 0,
+                    rotate: 0,
+                    opacity: 1,
+                },
+                styleOption: {
+                    word: {
+                        lable: "label.help",
+                        type: "word",
+                        link: "https://zucfl0psd6.feishu.cn/wiki/wikcnJNCCWZB05fOrvRkBuNQ7re",
+                    },
+                    unit: {
+                        lable: "label.custom.unit",
+                        type: "option",
+                        options: [
+                            {
+                                value: "px",
+                                label: "label.custom.pixel",
+                            },
+                            {
+                                value: "%",
+                                label: "label.percent",
+                            },
+                            {
+                                value: "hw",
+                                label: "label.custom.viewport",
+                            },
+                        ],
+                    },
+                    width: {
+                        lable: "label.custom.width",
+                        type: "input",
+                        inputType: "number",
+                    },
+                    height: {
+                        lable: "label.custom.height",
+                        type: "input",
+                        inputType: "number",
+                    },
+                    top: {
+                        lable: "label.dev.y.coordinate",
+                        type: "input",
+                        inputType: "number",
+                    },
+                    left: {
+                        lable: "label.dev.x.coordinate",
+                        type: "input",
+                        inputType: "number",
+                    },
+                },
+                propObj: {
+                    id: "",
+                    pageApi: "createPage",
+                    defaultValue: "Button",
+                    type: "primary",
+                    fontSize: 16,
+                    username: "lijun1@cloudcc.com",
+                    password: "cloudcc2022",
+                    dialogTitle:"编辑发运管理",
+                    functionContent: `function test(conext,value) {
+            let requestParams = {
+              className: "TestUpdate", // 类名 string
+              methodName: "queryGao", // 方法名 string
+              params: [
+                {
+                  "argType": "java.lang.String",
+                  "argValue": "1111",
+                },
+                {
+                  "argType": "java.lang.String",
+                  "argValue": "2222",
+                }
+              ], // 请求参数
+            };
+            return requestParams;
+        }`,
+                    handleComponentId: "",
+                    axiosAddres: "http://localhost:8080/api/pc/1.0/school/add",
+                    returnBody: `function test(self,res) {
+            console.log(res)
+            if (res.returnCode == 200 || "1" == res.returnCode) {
+              self.$message({
+                message: "提交成功",
+                type: "success",
+              });
+            }
+        }`,
+                    style: "",
+                },
+                propOption: {
+                    style: {
+                        lable: "label.style",
+                        type: "input",
+                    },
+                    defaultValue: {
+                        lable: "label.dev.defaultvalue",
+                        type: "defaultValueInput",
+                    },
+                    type: {
+                        lable: "label.dev.button.type",
+                        type: "option",
+                        options: [
+                            {
+                                value: "primary",
+                                label: "primary",
+                            },
+                            {
+                                value: "success",
+                                label: "success",
+                            },
+                            {
+                                value: "info",
+                                label: "info",
+                            },
+                            {
+                                value: "warning",
+                                label: "warning",
+                            },
+                            {
+                                value: "danger",
+                                label: "danger",
+                            },
+                        ],
+                    },
+                    fontSize: {
+                        lable: "label.dev.font.size",
+                        type: "input",
+                        inputType: "number",
+                    },
+                    username: {
+                        lable: "管理员账号",
+                        type: "input",
+                    },
+                    password: {
+                        lable: "管理员密码",
+                        type: "input",
+                    },
+                    dialogTitle: {
+                        lable: "弹窗标题",
+                        type: "input",
+                    },
+                    handleComponentId: {
+                        lable: "label.dev.associated.compid",
+                        type: "input",
+                    },
+                    functionContent: {
+                        lable: "label.dev.request.body",
+                        type: "code",
+                    },
+                    axiosAddres: {
+                        lable: "label.dev.interface.address",
+                        type: "code",
+                    },
+                    returnBody: {
+                        lable: "label.dev.return.body",
+                        type: "code",
+                    },
+                },
+                events: {
+                    myCreated: `function created(self) {
+           // self即this,本组件的vue实例
+          }`,
+                    myMounted: `function mounted(self) {
+           // self即this,本组件的vue实例
+          }`,
+                    myDestroyed: `function destroyed(self) {
+           // self即this,本组件的vue实例
+          }`,
+                    myMouseover: `function myMouseover(self) {
+           // self即this,本组件的vue实例
+          }`,
+                },
+                eventsOption: {
+                    myCreated: {
+                        lable: "label.dev.created",
+                        type: "code",
+                    },
+                    myMounted: {
+                        lable: "label.dev.mounted",
+                        type: "code",
+                    },
+                    myDestroyed: {
+                        lable: "label.dev.destroyed",
+                        type: "code",
+                    },
+                    myMouseover: {
+                        lable: "label.dev.mouseover",
+                        type: "code",
+                    },
+                },
+                animations: [],
+                groupStyle: {},
+                isLock: false,
+            };
+        },
+        computed: {
+            //计算属性 类似于data概念
+        },
+        watch: {
+            //监控data中的数据变化
+            "elePropObj": {
+                handler(newObj, oldObj) {
+                    this.console.log(newObj, oldObj);
+                },
+                immediate: true,
+                deep: true
+            },
+            "wzfy.base.data": {
+                handler(wzfy) {
+                    let data=wzfy[0];
+                    let fylx=data.fylx;
+                    this.console.log("watch:wzfy.base.data",fylx);
+                    if(fylx=="客户自提"){
+                        this.wzfy.base.items.f11.show=false;
+                        this.wzfy.base.items.f12.show=false;
+                        this.wzfy.base.items.f13.show=true;
+                        this.wzfy.fywl.select.wlmc.kcqk="";
+                    }else if(fylx=="直发现场"){
+                        this.wzfy.base.items.f11.show=false;
+                        this.wzfy.base.items.f12.show=false;
+                        this.wzfy.base.items.f13.show=true;
+                        this.wzfy.base.items.f13.required=false;
+                        // this.wzfy.fywl.select.wlmc.kcqk=" and kcqk='9999'";
+                        this.wzfy.fywl.select.wlmc.kcqk="";
+                    }else if(fylx=="项目发运-公司发运"){
+                        this.wzfy.base.items.f11.show=true;
+                        this.wzfy.base.items.f12.show=true;
+                        this.wzfy.base.items.f13.show=false;
+                        if(data.sfzcfy=="是"){
+                            this.wzfy.base.items.f13.show=true;
+                        }
+                        this.wzfy.fywl.select.wlmc.kcqk="";
+                    }else{
+                        this.wzfy.fywl.select.wlmc.kcqk="";
+                    }
+                },
+                immediate: true,
+                deep: true
+            }
+        },
+        created() {
+            this.$Components.set(this.elePropObj.id, this);
+            if (this.$Components.get("editMode") == "edit") {
+                // 编辑模式不触发
+                return;
+            }
+            let myCreated = eval("(false || " + this.eleEventObj.myCreated + ")");
+            myCreated(this);
+            this.createdInit();
+        },
+        mounted() {
+            if (this.$Components.get("editMode") == "edit") {
+                // 编辑模式不触发
+                return;
+            }
+            let myMounted = eval("(false || " + this.eleEventObj.myMounted + ")");
+            myMounted(this);
+            this.mountedInit();
+        },
+        destroyed() {
+            let myDestroyed = eval("(false || " + this.eleEventObj.myDestroyed + ")");
+            myDestroyed(this);
+        },
+        methods: {
+            myMouseover() {
+                let mouseoverEvent = eval(
+                    "(false || " + this.eleEventObj.myMouseover + ")"
+                );
+                mouseoverEvent(this);
+            },
+            returnBodyHandle(res) {
+                let self = this;
+                let getReturnBody = eval("(false || " + this.elePropObj.returnBody + ")");
+                getReturnBody(self, res);
+            },
+            handleClick() {
+                if (
+                    null == this.elePropObj.handleComponentId ||
+                    "" == this.elePropObj.handleComponentId
+                ) {
+                    return;
+                }
+                let components = this.elePropObj.handleComponentId
+                    .split(",")
+                    .map((item) => {
+                        return this.$Components.get(item);
+                    });
+                let test = eval("(false || " + this.elePropObj.functionContent + ")");
+                // 接收请求体，访问接口
+                let body = test(
+                    this.$Components.get(this.elePropObj.pageApi),
+                    ...components
+                );
+                if (this.elePropObj.axiosAddres && body) {
+                    this.handleAxios(this.elePropObj.axiosAddres, body);
+                }
+            },
+            /**
+             * 网络请求
+             */
+            handleAxios(path, params) {
+                this.fullscreenLoading = true;
+                axios
+                    .postLight(path, params)
+                    .then(
+                        (res) => {
+                            this.fullscreenLoading = false;
+                            this.returnBodyHandle(res);
+                        },
+                        (err) => {
+                            this.fullscreenLoading = false;
+                            this.$message({
+                                message: err,
+                                type: "error",
+                            });
+                        }
+                    )
+                    .catch((error) => {
+                        this.fullscreenLoading = false;
+                        this.$message({
+                            message: error,
+                            type: "error",
+                        });
+                    });
+            },
+            //自定义方法开始
+            createdInit() {
+                let fcs=this.changeFcs();
+                fcs.init({username: this.elePropObj.username, password: this.elePropObj.password});
+                let detailId = fus.getDetailId();
+                if (detailId) {
+                    this.wzfy.detailId = detailId;
+                }
+                let userId = fus.getUserId();
+                if (userId) {
+                    this.wzfy.userId = userId;
+                }
+                this.testLog();
+                this.loadBaseData();
+                window.fengerVue=this;
+            },
+            mountedInit() {
+                this.console.log("今天是", fus.dateFormat('yyyy年MM月dd日 HH时mm分ss秒', new Date()));
+                //fus.hideClose(this.elePropObj.dialogTitle);
+            },
+            changeFcs(){
+                return {
+                    init(option){
+                        fco.init().username(option.username).password(option.password).init();
+                    },
+                    cqlQuery(table,sql){
+                        return fco.open().select().from(table).sql(sql);
+                    },
+                    cquery(table,where){
+                        return fco.open().select().from(table).where(where).list();
+                    },
+                    update(table,list){
+                        for(let item of list){
+                            item.CCObjectAPI=table;
+                        }
+                        let result=fco.open().update(table).set().list(list).execute();
+                        return {result,returnInfo:fco.message};
+                    },
+                    insert(table,list){
+                        for(let item of list){
+                            item.CCObjectAPI=table;
+                        }
+                        let result=fco.open().insert(table).values(list).execute();
+                        return {result,returnInfo:fco.message};
+                    },
+                    getOpenParams(){
+                        return fco.getOpenParams();
+                    },
+                    downloadFile(id){
+                        fco.downloadFile(id);
+                    },
+                    cqueryOne(table,where){
+                        return fco.open().select().from(table).where(where).one();
+                    },
+                    cqueryCount(table,where){
+                        return fco.open().select().from(table).where(where).count();
+                    },
+                    beginTest(){
+                        fco.beginTest();
+                    },
+                    endTest(){
+                        fco.endTest();
+                    }
+                };
+            },
+            initValidate(){
+                let fmt=val=>{
+                    if(val==null||val==undefined){
+                        return "";
+                    }
+                    return val+"";
+                };
+                return {
+                    tpfh(xmxx){
+                        let data=fco.open().select().from("xmzy").where(`xm='${xmxx.id}' and lcb='项目出厂'`).one();
+                        if(!data){
+                            return "项目没有里程碑为项目出厂的作业";
+                        }
+                        if(data.htydhk){
+                            let htydhk=fmt(data.htydhk);
+                            let val=htydhk.replace("%","");
+                            if(val==0){
+                                return "";
+                            }
+                        }
+                        if(data.lcbyhk){
+                            let lcbyhk=fmt(data.lcbyhk);
+                            let val=lcbyhk.replace("%","");
+                            if(val==100){
+                                return "";
+                            }
+                        }
+                        if(xmxx.tpfhbs!="1"){
+                            let msg="发货款不具备发货条件";
+                            fus.errorReason(msg)
+                                .right(`xmzy.htydhk=0 or xmzy.lcbyhk=100 or xmxx.tpfhbs=1`)
+                                .error(`xmzy.htydhk=${data.htydhk} or xmzy.lcbyhk=${data.lcbyhk} or xmxx.tpfhbs=${xmxx.tpfhbs}`);
+                            return msg;
+                        }
+                        return "";
+                    },
+                };
+            },
+            loadBaseData(){
+                console.log("当前组件：hls_editWzfy.vue ...");
+                let fcs=this.changeFcs();
+
+                let id=this.wzfy.detailId;
+                let wzfy=fco.open().select().from("wzfy").id(id);
+                for(let f in wzfy){
+                    if(wzfy[f]==null){
+                        delete wzfy[f];
+                    }
+                }
+                this.wzfy.xmxx=fco.open().select().from("xmxx").id(wzfy.xm);
+                if(!wzfy.fyjhrq){
+                    wzfy.fyjhrq=new Date(this.wzfy.xmxx.xmccrq);
+                }else{
+                    wzfy.fyjhrq=new Date(wzfy.fyjhrq);
+                }
+                let userId=this.wzfy.userId;
+                let user=fco.open().select().from("ccuser").id(userId);
+                wzfy.fywtr=userId;
+                wzfy.fywtrxm=user.name;
+                this.wzfy.base.data=[wzfy];
+                let fywl=fco.open().select().from("fywl").where("fygl='"+id+"' and is_deleted=0 and pzgl in (select id from pzgl where (ZVBELN = '' or ZVBELN is null) and (VBELN = '' or VBELN is null) and (KZEAR = '' or KZEAR is null) and xmxx ='"+this.wzfy.xmxx.id+"')").list();
+                for(let wl of fywl){
+                    for(let f in wl){
+                        if(wl[f]==null){
+                            delete wl[f];
+                        }
+                    }
+                }
+                this.wzfy.fywl.data=fywl;
+
+                let tabs=this.wzfy.tabs;
+                for(let name of tabs){
+                    let items=this.wzfy[name].items;
+                    for(let f in items){
+                        let item=items[f];
+                        if(item.type=="select"){
+                            let options=fcs.cquery("dataOption",`dtype='${item.label}' order by dorder`,1);
+                            if(options.length>0){
+                                item.options=[];
+                                for(let opt of options){
+                                    item.options.push({label:opt.dlabel,value:opt.dvalue});
+                                }
+                            }
+                        }
+                    }
+                }
+                //默认发运地址为审批完成且最新的
+                let shdzTj=`xmxx='${wzfy.xm}' ${this.wzfy.base.select.shdz.condition} order by createdate desc`;
+                let shdz=fcs.cqueryOne("fydzcx",shdzTj,1);
+                if(shdz){
+                    fus.copyObject(shdz,wzfy,this.wzfy.base.copy.shdz);
+                }
+                this.wzfy.loading.state=false;
+            },
+            getUploadParams(){
+                let fcs=this.changeFcs();
+                return fcs.getOpenParams();
+            },
+            listFile(){
+                let fcs=this.changeFcs();
+                return fcs.cqlQuery("File",`select id,name,type,createdate from File where
+                ownerid='${this.wzfy.userId}' order by createdate desc`,1);
+            },
+            downloadFile(fileId){
+                let fcs=this.changeFcs();
+                fcs.downloadFile(fileId);
+            },
+            isGrid(name){
+                return this.wzfy[name].layout=='grid';
+            },
+            isList(name){
+                return this.wzfy[name].layout=='list';
+            },
+            isSelect(header){
+                let type=header.type;
+                if(type){
+                    return type=="select";
+                }
+                return false;
+            },
+            formatOptions(name,index){
+                let item=this.wzfy[name].items['f'+index];
+                let options=[];
+                if(item.options){
+                    for(let option of item.options){
+                        if(typeof(option)!="object"){
+                            options.push({label:option,value:option});
+                        }else{
+                            options.push(option);
+                        }
+                    }
+                }
+                return options;
+            },
+            isSearch(header){
+                let type=header.type;
+                if(type){
+                    return type=="search";
+                }
+                return false;
+            },
+            querySearch(keyword,load,name,header){
+                let fcs=this.changeFcs();
+                let xmid=this.wzfy.xmxx.id;
+                let arr=[];
+                let otherWhere="";
+                let type=name+"_"+header.field;
+                keyword=keyword||"";
+                this.console.log("querySearch",type,keyword);
+                let wlmc=this.wzfy.fywl.select.wlmc;
+                let common={
+                    fywl_wlmc:wlmc.condition+wlmc.kcqk,
+                    base_shdz:this.wzfy.base.select.shdz.condition,
+                };
+                let search={
+                    fywl_wlmc(){
+                        if(keyword){
+                            otherWhere+=` and (name like '%${keyword}%' or wlbh like '%${keyword}%') and  (wlzt is null or wlzt != '已发货')`;
+                        }
+                        let condition=`xmxx='${xmid}' ${common[type]}`;
+                        arr=fcs.cqlQuery("pzgl",`select *,sl-ifnull(fhsl,0) kfysl from pzgl where ${condition} ${otherWhere} limit 20`,1);
+                        for(let obj of arr){
+                            obj.value=obj.name;
+                            let wlbh=obj.wlbh?obj.wlbh+'-':'';
+                            obj.option={text:`${wlbh}${obj.name}`};
+                        }
+                    },
+                    base_shdz(){
+                        if(keyword){
+                            otherWhere+=` and (name like '%${keyword}%')`;
+                        }
+                        let condition=`xmxx='${xmid}' ${common[type]}`;
+                        arr=fcs.cqlQuery("fydzcx",`select * from fydzcx where ${condition} ${otherWhere} limit 20`,1);
+                        for(let obj of arr){
+                            obj.value=obj.name;
+                            obj.option={text:obj.name};
+                        }
+                    },
+                };
+                search[type]();
+                load(arr);
+            },
+            searchSelect(item,i,name,header){
+                let type=name+"_"+header.field;
+                this.console.log("searchSelect",item,i,type);
+                let data=this.wzfy[name].data[i];
+                let copy=this.wzfy[name].copy[header.field];
+                if(type=="fywl_wlmc"){
+                    copy.copied=(item)=>{
+                        item.sysl=item.sl-item.yfhsl;
+                    };
+                }
+                let select={
+                    base_shdz(){
+                        fus.copyObject(item,data,copy);
+                    },
+                    fywl_wlmc(){
+                        fus.copyObject(item,data,copy);
+                    },
+                };
+                select[type]();
+            },
+            showSearch(i,name,header){
+                let type=name+"_"+header.field;
+                this.console.log("showSearch",i,type);
+                this.wzfy[name].index=i;
+                this.wzfy.select.header=this.wzfy[name].select[header.field].header;
+                this.wzfy.select.type=type;
+                this.wzfy.select.single=this.wzfy[name].select[header.field].single;
+                this.wzfy.select.show=true;
+                this.wzfy.select.title=this.wzfy[name].select[header.field].title;
+            },
+            loadSelect(option){
+                let fcs=this.changeFcs();
+                let type=this.wzfy.select.type;
+                this.console.log("loadSelect.type",type);
+                let xmid=this.wzfy.xmxx.id;
+                let result={list:[],total:0};
+                let where="";
+                let keyword=option.keyword;
+                let current=option.current||1;
+                let size=100000;
+                let wlmc=this.wzfy.fywl.select.wlmc;
+                let common={
+                    fywl_wlmc:wlmc.condition+wlmc.kcqk,
+                    base_shdz:this.wzfy.base.select.shdz.condition,
+                };
+                let select={
+                    base_shdz(){
+                        if(keyword){
+                            where=` and (name like '%${keyword}%')`;
+                        }
+                        let condition=`xmxx='${xmid}' ${common[type]}`;
+                        result.list=fcs.cqlQuery("fydzcx",`select * from fydzcx where ${condition} ${where} limit ${(current-1)*size},${current*size}`,1);
+                        result.total=fcs.cqueryCount("fydzcx",`${condition} ${where}`,1);
+                    },
+                    fywl_wlmc(){
+                        if(keyword){
+                            where=` and (name like '%${keyword}%' or wlbh like '%${keyword}%' or wlsx like '%${keyword}%' or pc like '%${keyword}%')  and  (wlzt is null or wlzt != '已发货')`;
+                        }
+                        let condition=`xmxx='${xmid}' ${common[type]}`;
+                        result.list=fcs.cqlQuery("pzgl",`select * from pzgl where ${condition} ${where} ${wlmc.orderBy} limit ${(current-1)*size},${current*size}`,1);
+                        result.total=fcs.cqueryCount("pzgl",`${condition} ${where}`,1);
+                        for(let wl of result.list){
+                            wl.kfysl=wl.sl-wl.fhsl;
+                        }
+                    },
+                };
+                select[type]();
+                return result;
+            },
+            setSelect(items,obj){
+                let type=this.wzfy.select.type;
+                let types=type.split("_");
+                let name=types[0];
+                let field=types[1];
+                let num=items.length;
+                let single=this.wzfy.select.single;
+                if(num==0){
+                    this.warnMsg(this.wzfy[name].select[field].error);
+                    obj.close=false;
+                }else{
+                    let i=this.wzfy[name].index;
+                    let total=this.wzfy[name].data.length;
+                    let copy=this.wzfy[name].copy[field];
+                    if(type=="fywl_wlmc"){
+                        copy.copied=(item)=>{
+                            item.sysl=item.sl-item.yfhsl;
+                        };
+                    }
+                    this.console.log("setSelect",type,single,i,total);
+                    if(single){
+                        fus.copyObject(items[0],this.wzfy[name].data[i],copy);
+                    }else{
+                        let j=0;
+                        for(;i<total;i++){
+                            let item=items[j];
+                            if(item){
+                                fus.copyObject(item,this.wzfy[name].data[i],copy);
+                                j++;
+                            }else{
+                                break;
+                            }
+                        }
+                        let more=items.slice(j);
+                        if(more.length>0){
+                            this.addRow(name,num-1,(data,index)=>{
+                                fus.copyObject(more[index],data,copy);
+                            });
+                        }
+                    }
+                    obj.close=true;
+                }
+            },
+            closeSelect(val) {
+                this.wzfy.select.show = val;
+            },
+            isDisabled(header){
+                if(header.readonly!=undefined){
+                    return header.readonly;
+                }
+                return false;
+            },
+            inputType(header){
+                if(header.type){
+                    return header.type;
+                }
+                return "text";
+            },
+            dataInput(item,name,header){
+                let type=name+"_"+header.field;
+                this.console.log("dataInput",type,item[header.field]);
+                if(type=="fywl_sqfysl"){
+                    let sqfysl=item.sqfysl*1
+                    if(sqfysl>item.sl){
+                        item.sqfysl=item.sl*1;
+                    }
+                    if(sqfysl<1){
+                        item.sqfysl=1;
+                    }
+                }
+            },
+            dataBlur(item,name,header){
+                let fcs=this.changeFcs();
+                let type=name+"_"+header.field;
+                this.console.log("dataBlur",type,item,item[header.field]);
+                let xmid=this.wzfy.xmxx.id;
+                let copy=this.wzfy[name].copy[header.field];
+                if(type=="fywl_wlmc"){
+                    copy.copied=(item)=>{
+                        item.sysl=item.sl-item.yfhsl;
+                    };
+                }
+                let wlmc=this.wzfy.fywl.select.wlmc;
+                let common={
+                    fywl_wlmc:wlmc.condition+wlmc.kcqk,
+                    base_shdz:this.wzfy.base.select.shdz.condition,
+                };
+                let list=[];
+                let select={
+                    base_shdz(){
+                        let condition=`xmxx='${xmid}' ${common[type]}`;
+                        list=fcs.cquery("fydzcx",`${condition} and name='${item.shdz}'`,1);
+                    },
+                    fywl_wlmc(){
+                        let condition=`xmxx='${xmid}' ${common[type]}`;
+                        list=fcs.cquery("pzgl",`${condition} and name='${item.wlmc}'`,1);
+                    },
+                };
+                select[type]();
+                if(list.length>0){
+                    fus.copyObject(list[0],item,copy);
+                }else{
+                    for(let cp of copy.fields){
+                        let cps=cp.split("@");
+                        let f=cp;
+                        if(cps.length>1){
+                            f=cps[1];
+                        }
+                        item[f]="";
+                    }
+                }
+            },
+            addRow(type,n=1,format=()=>{}){
+                this.console.log("addBgmx",type,n);
+                let empty=this.wzfy[type].empty;
+                for(let i=0;i<n;i++){
+                    let newData={...empty};
+                    format(newData,i);
+                    this.wzfy[type].data.push(newData);
+                }
+            },
+            removeRow(r,name){
+                let id=this.wzfy[name].data[r].id;
+                if(id){
+                    this.wzfy.fywl.dels.push(id);
+                }
+                this.wzfy[name].data.splice(r,1);
+            },
+            validate(){
+                let tabs=this.wzfy.tabs;
+                let test=()=>{return "";};
+                for(let tab of tabs){
+                    let item=this.wzfy[tab];
+                    this.console.log("validate",tab,item.data);
+                    for(let data of item.data){
+                        for(let n=1;n<=item.length;n++){
+                            let header=item.items['f'+n];
+                            let val=data[header.field];
+                            if(header.show&&header.required){
+                                if(!val){
+                                    this.console.warn("validate.required",header.label,header.placeholder);
+                                    this.warnMsg((header.placeholder||(header.label+"必填")));
+                                    this.wzfy.tab=tab;
+                                    return false;
+                                }
+                            }
+                            let validate=header.validate||test;
+                            let err=validate(val,data);
+                            if(err){
+                                this.console.warn("validate.other",header.label,err);
+                                this.warnMsg(err);
+                                this.wzfy.tab=tab;
+                                return false;
+                            }
+                        }
+                    }
+                    this.console.log("validated",tab);
+                }
+                return true;
+            },
+            doSave(){
+                this.doUpdate();
+            },
+            doUpdate(){
+                this.console.warn("doUpdate");
+                let deleteField=(...items)=>{
+                    for(let obj of items){
+                        for(let f in obj){
+                            if(obj[f]===""){
+                                delete obj[f];
+                            }
+                        }
+                    }
+                };
+                let fcs=this.changeFcs();
+                if(this.validate()) {
+                    let fywl = this.wzfy.fywl.data;
+                    // if (fywl.length == 0) {
+                    //     this.warnMsg("请添加发运物料！");
+                    //     return false;
+                    // }
+                    let base=this.wzfy.base.data[0];
+                    let system=this.wzfy.system.data[0];
+                    let other=this.wzfy.other.data[0];
+                    let user=this.getBaseObject();
+                    deleteField(base,system,other,user);
+                    let wzfy={...base,...other,...system,...user};
+                    let fyjhrq=base.fyjhrq;
+                    if(fyjhrq.getFullYear){
+                        wzfy.fyjhrq=fyjhrq.getFullYear()+"-"+(fyjhrq.getMonth()+1)+"-"+fyjhrq.getDate();
+                    }
+
+                    let res = fcs.update("wzfy", [wzfy]);
+                    fcs.cqlQuery("wzfy","update wzfy set fyjhrq='"+wzfy.fyjhrq+"' where id='"+wzfy.id+"'");
+                    if (!res.result) {
+                        this.errorMsg("发运管理提交失败：" + res.returnInfo);
+                        return false;
+                    }
+                    let adds=[];
+                    let updates=[];
+                    for (let wl of fywl) {
+                        wl.fygl = wzfy.id;
+                        wl.fyglzx = wzfy.id;
+                        if(wl.id){
+                            updates.push(wl);
+                        }else{
+                            adds.push(wl);
+                        }
+                    }
+                    if(adds.length>0){
+                        res = fcs.insert("fywl", adds);
+                        if (!res.result) {
+                            this.errorMsg("发运物料明细创建失败：" + res.returnInfo);
+                            return false;
+                        }
+                    }
+                    if(updates.length>0){
+                        res = fcs.update("fywl", updates);
+                        if (!res.result) {
+                            this.errorMsg("发运物料明细修改失败：" + res.returnInfo);
+                            return false;
+                        }
+                    }
+                    let dels=this.wzfy.fywl.dels;
+                    if(dels.length>0){
+                        let ids=dels.join("','");
+                        res.result=fco.open().executeSql(`update fywl set is_deleted=1 where id in ('${ids}')`);
+                        if (!res.result) {
+                            this.errorMsg("发运物料明细删除失败" );
+                            return false;
+                        }
+                    }
+                    this.successMsg("提交成功！");
+                    let res2 = fco.callJava().class("Fyjh").method("sendFYJHByEdit").params().string(wzfy.id).send();
+                    if (!res2.result) {
+                        console.error(res2.returnInfo, res2.stackTrace);
+                    }
+                    fus.refreshList();
+                    this.doCancel();
+                    this.reset();
+                }
+            },
+            doCancel(){
+                this.console.log("this.elePropObj.dialogTitle",this.elePropObj);
+                fus.closeDialog(this.elePropObj.dialogTitle);
+            },
+            testLog(){
+                if(this.isLocal()){
+                    this.console=console;
+                    this.test.show=true;
+                }
+            },
+            reset(){
+                if(fus.isLocal()){
+                    this.wzfy.base.data=[{...this.wzfy.base.empty}];
+                    this.wzfy.fywl.data=[{...this.wzfy.fywl.empty}];
+                    this.loadBaseData();
+                }
+            },
+            getBaseObject(type = "insert") {
+                let userId = this.wzfy.userId;
+                if (type == "update") {
+                    return {lastModified: userId};
+                }
+                return {ownerid: userId, createbyid: userId, lastModified: userId};
+            },
+            isLocal(){
+                return fus.isLocal();
+            },
+        
+            isEmpty(value) {
+              if (fus.notEmpty(value)) {
+                return false;
+              } else {
+                return true;
+              }
+            },
+            warnMsg(msg) {
+                this.$message({
+                    message: msg,
+                    type: 'warning',
+                    offset: 50
+                });
+            },
+            successMsg(msg) {
+                this.$message({
+                    message: msg,
+                    type: 'success',
+                    offset: 50
+                });
+            },
+            errorMsg(msg) {
+                this.$message({
+                    message: msg,
+                    type: 'error',
+                    offset: 50
+                });
+            }
+            //自定义方法结束
+        }
+    };
+</script>
+<style>
+    .wzfy,.wzfy *{
+        box-sizing: border-box;
+    }
+    .wzfy {
+        height: 100%;
+        width: 98%;
+        padding: 5px !important;
+        margin: auto;
+    }
+    .wzfy .btnsBox{
+        text-align: right;
+    }
+    .wzfy .addBtn{
+        margin-left: 0px;
+        color:#409eff;
+        cursor: pointer;
+    }
+    .wzfy .center{
+        text-align: center;
+    }
+    .wzfy .star{
+        color:red;
+    }
+    .wzfy .el-input__inner[type="number"]{
+        padding-right:0px;
+    }
+    .searchList{
+        width: auto !important;
+    }
+
+
+</style>

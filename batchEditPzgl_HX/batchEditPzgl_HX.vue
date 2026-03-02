@@ -502,7 +502,7 @@
                     <template v-for="(item,idx) in items">
                         <el-col :key="idx" :span="8">
                             <el-form-item :label="item.label" :required="item.required" 
-                            v-if="(item.field!='lshs')||(item.field=='lshs'&&  fbNoLoad(pzgl.xmid))">
+                            v-if="(item.field!='lshs')||(item.field=='lshs')">
                                 <el-input
                                         v-model="pzgl.fb.data[item.field]"
                                         :disabled="item.readonly"
@@ -546,8 +546,7 @@
                                            :size="pzgl.size.input"
                                            v-if="(isSelect(item)&& item.field != 'lshs') ||
                     						(isSelect(item) &&
-                      						item.field == 'lshs' &&
-                      						fbNoLoad(pzgl.xmid))"
+                      						item.field == 'lshs' )"
                                            style="width: 100%;"
                                            @change="dataChange('fb',item.field,pzgl.fb.data);"
                                            :disabled="fbNoSelect(pzgl.fb.data[item.field], item.field)" clearable
@@ -731,8 +730,8 @@
     import {ccservice as cs} from "../../utils/ccservice";
     import {fccopen as fco} from "../../utils/fccopen";
     import {fengerUtils as fus} from "../../utils/fengerUtils";
-    import dataEditor from "../../plugin/common/dataEditor";
-    import selectDialog from "../../plugin/common/selectDialog"
+    import dataEditor from "../../utils/common/dataEditor";
+    import selectDialog from "../../utils/common/selectDialog"
 
 
     export default {
@@ -897,6 +896,7 @@
                         wfhsl:"text",
                         fyzt:"text",
                         ENMNG:"text",
+                        ysj:"text",
                     },
                     current:-1,
                     header:[
@@ -1017,7 +1017,12 @@
                             width:100,
                             classname:"center"
                         },
-                        
+                        {
+                            field:"ysj",
+                            title:"预算价（单价）",
+                            width:100,
+                            classname:"center"
+                        },
                         
                         {
                             field:"ybxh",
@@ -1474,7 +1479,8 @@
                                 label: "流水号",
                 field: "lshs",
                 type: "select",
-                required: true,
+                required: false,
+                show:false,
                 options: [],
               },
                             ],
@@ -1651,6 +1657,10 @@
                                     key:"sl",
                                     header:"数量",
                                 },
+                                {
+                                    key:"ysj",
+                                    header:"预算价",
+                                },
                             ],
                             header:[
                                 {
@@ -1664,6 +1674,10 @@
                                 {
                                     field:"cb",
                                     label:"成本",
+                                },
+                                {
+                                    field:"ysj",
+                                    label:"预算价",
                                 },
                                 {
                                     field:"sl",
@@ -2212,7 +2226,7 @@
                     // cs.openCall("Pzglsave","queryCgsq",[id]);
                     //cs.openCall("Pzglsave","updatePZGLList",[id]);
                     cs.executeSql
-                    .cqlQuery("pzgl",`select count(pzgl.id) as total from pzgl where xmxx='${id}' and ifnull(zjbm,'')='' and (wlsx != '项目物料' or ((wlsx = '项目物料' || wlsx = '分包') and (sl<>0 or (sl=0 and bgsl is not null))))  and is_deleted=0 ${otherWhere}  `)
+                    .cqlQuery("pzgl",`select count(pzgl.id) as total from pzgl where xmxx='${id}' and ifnull(zjbm,'')='' and ((wlsx != '项目物料' and wlsx != '分包') or (wlsx = '分包'  and  (sl<>0 or (sl=0 and bgsl is not null))) or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null))))  and is_deleted=0 ${otherWhere}  `)
                     .then((data)=>{
                         let arr=data.data;
                         this.pzgl.total=arr[0].total;
@@ -2220,7 +2234,7 @@
 
                     that.getUploadAction();
                     await cs.executeSql
-                        .cqlQuery("pzgl",`select *,concat(rsnum,'/',rspos) as ylbh,if(rsnum is null or rsnum = '','',wzdhrq) as wzdhrqnew,concat(banfn,'/',bnfpo,'/',cdddcjr ) as cgsqxx from pzgl where xmxx='${id}'  and ifnull(zjbm,'')='' and (wlsx != '项目物料' or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null))))  and is_deleted=0  ${otherWhere}  ${orderby}  limit ${(current-1)*size},${size}`,1)
+                        .cqlQuery("pzgl",`select *,concat(rsnum,'/',rspos) as ylbh,if(rsnum is null or rsnum = '','',wzdhrq) as wzdhrqnew,concat(banfn,'/',bnfpo,'/',cdddcjr ) as cgsqxx from pzgl where xmxx='${id}'  and ifnull(zjbm,'')='' and ((wlsx != '项目物料' and wlsx != '分包') or (wlsx = '分包'  and  (sl<>0 or (sl=0 and bgsl is not null))) or (wlsx = '项目物料' and (sl<>0 or (sl=0 and bgsl is not null))))  and is_deleted=0  ${otherWhere}  ${orderby}  limit ${(current-1)*size},${size}`,1)
                         .then(function (data) {
                             let arr=data.data;
                             for(let a in arr){
@@ -2736,6 +2750,7 @@
                 this.loadPzgl("",1);
             },
             listpzglCurrentChange(current){
+
                 this.loadPzgl("",current);
             },
             searchWl(){
@@ -3244,7 +3259,7 @@ let xmxxdqlcb = this.pzgl.xmxx.dqlcb;
                     open.insert("xmwl").values(bgwls).execute();
                     this.myconsole().log("insert xmwl ",bgwls);
                     // let flag=open.approval().recordId(this.pzgl.bgcx.data.id).fprId(this.pzgl.userId).submit();
-                  let flag=fco.callJava().class("bgcxUtilNew").method("submitBeforeMethod").params().string(this.pzgl.bgcx.data.id).send();
+                  let flag=fco.callJava().class("bgcxUtil").method("submitBeforeMethod").params().string(this.pzgl.bgcx.data.id).send();
                   if(flag){
                         this.successMsg("已提交审批！");
 						fus.refreshList();
@@ -3590,9 +3605,6 @@ fbNoSelect(value, field) {
     return false; // 不禁用下拉框
   }
 },
-fbNoLoad(value) {
-  return true;
-},
 isCreatedAfter(dateString) {
     // 将 createda 和传入的日期字符串转换为 Date 对象
     console.log(dateString+'日期');
@@ -3606,8 +3618,9 @@ isCreatedAfter(dateString) {
                 let sl=item.sl||0;
                 let spzt=item.spzt||'未审批';
                 let hetsl=item.hetsl||'0';
+                let rsnum=item.rsnum||"";
                 this.myconsole().log("deletable",sl<=0,spzt=='未审批',header.field=="name",item.wlsx=='分包');
-                return (((sl<=0&&spzt=='未审批')&&header.field=="name"&&item.wlsx=='分包')||((sl==0&&hetsl==0)&&header.field=="name"&&item.wlsx!='分包'))&&item.bgsl==0;
+                return (((sl<=0&&spzt=='未审批')&&header.field=="name"&&item.wlsx=='分包')||((sl==0&&hetsl==0)&&header.field=="name"&&item.wlsx!='分包')) && rsnum=="";
             },
             delOnePzgl(item){
                 fco.beginTest();
@@ -3694,8 +3707,8 @@ isCreatedAfter(dateString) {
                 let cbWerks=this.pzgl.xmxx.werks;
                 let size=option.size;
                 let res={list:[],total:0};
-                let where=`(p.name like '%${keyword}%' or p.cpdm like '%${keyword}%') and w.WERKS = '${cbWerks}' ${incpdm} and w.id is not null `;
-                let queryCb =`p.name as name,p.cpdm as cpdm,w.STPRS_1 as cb,w.STPRS_1 as bzjg,p.normt,p.sblx as beskz,p.sblx as cglx,p.kxsx as sfyx,p.vendor as vendor,p.groes as groes`;
+                let where=`(p.name like '%${keyword}%' or p.cpdm like '%${keyword}%') and w.WERKS = '${cbWerks}' ${incpdm}  and p.is_deleted ='0' and w.is_deleted ='0'  and w.id is not null `;
+                let queryCb =`p.name as name,p.cpdm as cpdm,p.matkl,w.STPRS_1 as cb,w.STPRS_1 as bzjg,p.normt,p.sblx as beskz,p.sblx as cglx,p.kxsx as sfyx,p.vendor as vendor,p.groes as groes`;
                 let table = `product p left join wlgc w on w.wlmc = p.id`;
                 res.list=fco.open().select(queryCb).from(table)
                     .where(`${where}  limit ${(current-1)*size},${size}`)
@@ -3792,6 +3805,7 @@ isCreatedAfter(dateString) {
                   return;
                 }
                 let sum=0;
+                let xhsl = 1;
                 for(let item of items){
                     item.cb=item.cb||0;
                     if(!item.sl){
@@ -3801,7 +3815,16 @@ isCreatedAfter(dateString) {
                     this.pzgl.wl9006.imp.percent.text="";
                         return ;
                     }
+
+                    if(item.matkl && item.matkl=='10410'  && (item.ysj==undefined || item.ysj=="")){
+                        this.warnMsg("第"+xhsl+"行，请填写物料预算价！");
+                        obj.close=false;
+                        this.pzgl.wl9006.imp.percent.value = 100;
+                        this.pzgl.wl9006.imp.percent.text="";
+                        return ;
+                    }
                     // sum+=item.cb*item.sl;
+                    xhsl ++;
                 }
                 sum = this.pzgl.wl9006.hjcbsz
 
@@ -3832,17 +3855,20 @@ isCreatedAfter(dateString) {
                             let p=w2p[w];
                             data[p.pzgl]=item[w];
                         }
-                        data.wlzcb=item.cb*item.sl;
+                        // data.wlzcb=item.cb*item.sl;
                         data.wlsx="项目物料";
                         data.fpzgl=parent.id;
                         data.hetsl=item.sl;
+                        if( item.matkl && item.matkl =='10410'){
+                            data.ysj=item.ysj;
+                        }
                         list.push(data);
                     }
                     let flag=fco.open().insert("pzgl").values(list).execute();
 
                     if(flag){
                         this.successMsg("物料拆分保存成功！");
-                        let data = {CCObjectAPI:"pzgl",id:parent.id,wlsycb:wlsycb-sum};
+                        let data = {CCObjectAPI:"pzgl",id:parent.id,wlsycb:parseFloat(wlsycb)-parseFloat(sum)};
                         fco.open().update("pzgl").set().one(data).execute();
 
                         this.pzgl.wl9006.show=false;
@@ -4437,8 +4463,37 @@ isCreatedAfter(dateString) {
                             }
                         }
                     }
+
+
+
                     this.fbmc2fblx();
                 }
+
+                if(type=="fb_sfljcg"){
+
+
+                            let items=this.pzgl.fb.items;
+                            for(let headers of items){
+                                for(let header of headers){
+                                    
+
+                                    if(header.field == "lshs"){
+                                        header.show =  value=="是";
+                                        header.required =  value=="是";
+                                        this.$set(header, 'show', value == "是");
+                                    }
+
+                                }
+
+
+
+
+                            }
+                            
+
+
+                        }
+
             },
             uploadParams(){
                 return {hostname:"",token:""};

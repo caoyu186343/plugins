@@ -231,7 +231,7 @@
                     tabs:["base","fywl",],
                     tab:"base",
                     base:{
-                        label:"基本1信息",
+                        label:"基本信息",
                         layout:"grid",
                         length:14,
                         span:8,
@@ -320,7 +320,7 @@
                                 field:"fylx",
                                 type:"select",
                                 show: true,
-                                readonly: false,
+                                readonly: true,
                                 required: true,
                                 placeholder: "请选择发运类型",
                                 options:["项目发运-公司发运"],
@@ -463,7 +463,7 @@
                     other:{
                         label:"其他信息",
                         layout:"grid",
-                        length:6,
+                        length:8,
                         span:8,
                         data:[
                             {
@@ -570,6 +570,7 @@
                         empty:{
                             wlmc:"",
                             wlbm:"",
+                            sjbm:"",
                             sqfysl:"",
                             wzsx:"",
                             dw:"",
@@ -585,6 +586,7 @@
                             {
                                 wlmc:"",
                                 wlbm:"",
+                                sjbm:"",
                                 sqfysl:"",
                                 wzsx:"",
                                 dw:"",
@@ -598,7 +600,7 @@
                             }
                         ],
                         dels:[],
-                        length:6,
+                        length:7,
                         index:0,
                         copy:{
                             wlmc:{
@@ -661,7 +663,7 @@
                                 readonly: true,
                                 required: false,
                             },
-                            f2:{
+                            f3:{
                                 label:"技术型号",
                                 field:"sjbm",
                                 type:"text",
@@ -669,7 +671,7 @@
                                 readonly: true,
                                 required: false,
                             },
-                            f4:{
+                            f5:{
                                 label:"申请发运数量",
                                 field:"sqfysl",
                                 type:"number",
@@ -679,14 +681,15 @@
                                 placeholder: "请输入申请发运数量",
                             },
                             f6:{
-                                label:"物资属性",
-                                field:"wzsx",
-                                type:"text",
+                                label:"已审核数量",
+                                field:"yshsl",
+                                type:"number",
                                 show: true,
                                 readonly: true,
-                                required: false,
+                                required: true,
+                                placeholder: "已审核数量",
                             },
-                            f5:{
+                            f7:{
                                 label:"单位",
                                 field:"dw",
                                 type:"text",
@@ -694,7 +697,7 @@
                                 readonly: true,
                                 required: false,
                             },
-                            f3:{
+                            f4:{
                                 label:"数量",
                                 field:"sl",
                                 type:"number",
@@ -702,7 +705,7 @@
                                 readonly: true,
                                 required: false,
                             },
-                            f7:{
+                            f8:{
                                 label:"是否装机",
                                 field:"sfzj",
                                 type:"select",
@@ -1182,14 +1185,25 @@
                 }
                 let userId=this.wzfy.userId;
                 let user=fco.open().select().from("ccuser").id(userId);
-                wzfy.fywtr=userId;
-                wzfy.fywtrxm=user.name;
+
+                wzfy.fywtr=wzfy.fywtr;
+                
+                wzfy.fywtrxm=wzfy.fywtr;
+
+                if(user.name && user.name =='开发者'){
+                    this.wzfy.loading.text="用户获取错误，请重新打开修改发运计划页面";
+                    return ;
+                }
+
                 this.wzfy.base.data=[wzfy];
-                let fywl=fco.open().select().from("fywl").where("fygl='"+id+"' and is_deleted=0 and pzgl in (select id from pzgl where (ZVBELN = '' or ZVBELN is null) and (VBELN = '' or VBELN is null) and (KZEAR = '' or KZEAR is null) and xmxx ='"+this.wzfy.xmxx.id+"')").list();
+                let fywl=fco.open().select().from("fywl").where("fygl='"+id+"' and is_deleted=0 and pzgl in (select id from pzgl where  (kzear !='X' or kzear is null) and xmxx ='"+this.wzfy.xmxx.id+"')").list();
                 for(let wl of fywl){
                     for(let f in wl){
                         if(wl[f]==null){
                             delete wl[f];
+                        }
+                        if(wl.yshsl==null){
+                            wl.yshsl = 0;
                         }
                     }
                 }
@@ -1212,11 +1226,11 @@
                     }
                 }
                 //默认发运地址为审批完成且最新的
-                let shdzTj=`xmxx='${wzfy.xm}' ${this.wzfy.base.select.shdz.condition} order by createdate desc`;
-                let shdz=fcs.cqueryOne("fydzcx",shdzTj,1);
-                if(shdz){
-                    fus.copyObject(shdz,wzfy,this.wzfy.base.copy.shdz);
-                }
+                // let shdzTj=`xmxx='${wzfy.xm}' ${this.wzfy.base.select.shdz.condition} order by createdate desc`;
+                // let shdz=fcs.cqueryOne("fydzcx",shdzTj,1);
+                // if(shdz){
+                //     fus.copyObject(shdz,wzfy,this.wzfy.base.copy.shdz);
+                // }
                 this.wzfy.loading.state=false;
             },
             getUploadParams(){
@@ -1445,6 +1459,9 @@
                     if(sqfysl<1){
                         item.sqfysl=1;
                     }
+                    if(sqfysl<item.yshsl){
+                        item.sqfysl=item.yshsl;
+                    }
                 }
             },
             dataBlur(item,name,header){
@@ -1499,10 +1516,24 @@
             },
             removeRow(r,name){
                 let id=this.wzfy[name].data[r].id;
+
+                //查询是否允许删除
+
+                let res2 = fco.callJava().class("PzglWlupdateUtil").method("updatePzglByPzglId").params().string(this.wzfy[name].data[r].pzgl).send();
+                if (!res2.result) {
+                    console.error(res2);
+
+                    this.errorMsg("删除发运物料失败，已审核，交货单：" + res2.result);
+                
+
+                }else{
                 if(id){
                     this.wzfy.fywl.dels.push(id);
                 }
                 this.wzfy[name].data.splice(r,1);
+                }
+
+                
             },
             validate(){
                 let tabs=this.wzfy.tabs;
@@ -1567,13 +1598,13 @@
                     if(fyjhrq.getFullYear){
                         wzfy.fyjhrq=fyjhrq.getFullYear()+"-"+(fyjhrq.getMonth()+1)+"-"+fyjhrq.getDate();
                     }
-
-                    let res = fcs.update("wzfy", [wzfy]);
+                    // wzfy
+                    let res ;
                     fcs.cqlQuery("wzfy","update wzfy set fyjhrq='"+wzfy.fyjhrq+"' where id='"+wzfy.id+"'");
-                    if (!res.result) {
-                        this.errorMsg("发运管理提交失败：" + res.returnInfo);
-                        return false;
-                    }
+                    // if (!res.result) {
+                    //     this.errorMsg("发运管理提交失败：" + res.returnInfo);
+                    //     return false;
+                    // }
                     let adds=[];
                     let updates=[];
                     for (let wl of fywl) {

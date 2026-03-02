@@ -1,8 +1,8 @@
 <template>
   <div>
     <el-form :label-position="labelPosition" label-width="50%" style="width: 600px;">
-      <el-form-item label="请选择关闭阶段：" style="text-align: center;">
-        <el-select v-model="value" placeholder="请选择" style="width: 300px;">
+      <el-form-item label="请选择关闭原因:" style="text-align: center;">
+        <el-select v-model="value" placeholder="请选择" style="width: 300px;" :disabled="value_disabled">
           <el-option
               v-for="item in options"
               :key="item.value"
@@ -69,7 +69,7 @@
         </el-input>
       </el-form-item>
       <el-form-item style="text-align: center;">
-        <el-button type="primary" @click="save">保存</el-button>
+        <el-button type="primary" @click="save">提交</el-button>
       </el-form-item>
     </el-form>
   </div>
@@ -98,7 +98,8 @@ export default {
         region: '',
         type: ''
       },
-      options: [{
+      options: [],
+      allOptions: [{
         value: '6-关闭（参与投标丢标）',
         label: '6-关闭（参与投标丢标）'
       }, {
@@ -110,8 +111,13 @@ export default {
       }, {
         value: '6-关闭（项目取消或停建）',
         label: '6-关闭（项目取消或停建）'
+      },{
+        value: '6-关闭（业务严重不匹配）',
+        label: '6-关闭（业务严重不匹配）'
       }],
+      sjzt: '',
       value: '',
+      value_disabled : false,
       //jzds: '',
       jzdszbje: '',
       dbyy: '',
@@ -299,6 +305,11 @@ export default {
     this.loadTableHhxgf();
   },
   mounted() {
+   let jieduan= window.$CCDK.CCDetail.getDetail('jieduan').value
+   if(jieduan==='2-立项'){
+    alert("当前阶段不允许关闭！");
+    window.location.reload();
+   }
   },
   destroyed() {
   },
@@ -316,7 +327,7 @@ export default {
       pps.params = [
         {
           argType: "java.lang.String",
-          argValue: localStorage.getItem("detailRecordId")
+          argValue: localStorage.getItem("detailRecordId")||''
         }
       ];
       axios
@@ -324,11 +335,21 @@ export default {
           .then((res) => {
             if (res.data.Success) {
               var sjjieduan = res.data.sjjieduan;
+              this.sjzt = res.data.sjzt;
               if(sjjieduan.indexOf("6")>=0){
                 alert("当前阶段不允许关闭！");
                 window.location.reload();
               }
               this.dbyyoptions = res.data.dbyydata;
+
+              if(this.sjzt == "验证中"){
+                this.options = this.allOptions.filter(item => item.value === '6-关闭（业务严重不匹配）');
+                this.value = "6-关闭（业务严重不匹配）";
+                this.value_disabled = true;
+              } else {
+                this.options = this.allOptions.filter(item => item.value !== '6-关闭（业务严重不匹配）');
+                this.value_disabled = false;
+              }
             } else {
               this.$message.success(res.data.msg);
             }

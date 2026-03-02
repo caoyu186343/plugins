@@ -680,15 +680,16 @@
                                 required: true,
                                 placeholder: "请输入申请发运数量",
                             },
-                            f7:{
-                                label:"物资属性",
-                                field:"wzsx",
-                                type:"text",
+                            f6:{
+                                label:"已审核数量",
+                                field:"yshsl",
+                                type:"number",
                                 show: true,
                                 readonly: true,
-                                required: false,
+                                required: true,
+                                placeholder: "已审核数量",
                             },
-                            f6:{
+                            f7:{
                                 label:"单位",
                                 field:"dw",
                                 type:"text",
@@ -1186,12 +1187,21 @@
                 let user=fco.open().select().from("ccuser").id(userId);
                 wzfy.fywtr=userId;
                 wzfy.fywtrxm=user.name;
+
+                if(user.name && user.name =='开发者'){
+                    this.wzfy.loading.text="用户获取错误，请重新打开修改发运计划页面";
+                    return ;
+                }
+
                 this.wzfy.base.data=[wzfy];
-                let fywl=fco.open().select().from("fywl").where("fygl='"+id+"' and is_deleted=0 and pzgl in (select id from pzgl where (VBELN = '' or VBELN is null) and (kzear !='X' or kzear is null) and xmxx ='"+this.wzfy.xmxx.id+"')").list();
+                let fywl=fco.open().select().from("fywl").where("fygl='"+id+"' and is_deleted=0 and pzgl in (select id from pzgl where  (kzear !='X' or kzear is null)  and xmxx ='"+this.wzfy.xmxx.id+"' ) and  CAST(sqfysl AS DECIMAL) <> CAST(yshsl AS DECIMAL) ").list();
                 for(let wl of fywl){
                     for(let f in wl){
                         if(wl[f]==null){
                             delete wl[f];
+                        }
+                        if(wl.yshsl==null){
+                            wl.yshsl = 0;
                         }
                     }
                 }
@@ -1214,11 +1224,11 @@
                     }
                 }
                 //默认发运地址为审批完成且最新的
-                let shdzTj=`xmxx='${wzfy.xm}' ${this.wzfy.base.select.shdz.condition} order by createdate desc`;
-                let shdz=fcs.cqueryOne("fydzcx",shdzTj,1);
-                if(shdz){
-                    fus.copyObject(shdz,wzfy,this.wzfy.base.copy.shdz);
-                }
+                // let shdzTj=`xmxx='${wzfy.xm}' ${this.wzfy.base.select.shdz.condition} order by createdate desc`;
+                // let shdz=fcs.cqueryOne("fydzcx",shdzTj,1);
+                // if(shdz){
+                //     fus.copyObject(shdz,wzfy,this.wzfy.base.copy.shdz);
+                // }
                 this.wzfy.loading.state=false;
             },
             getUploadParams(){
@@ -1447,6 +1457,9 @@
                     if(sqfysl<1){
                         item.sqfysl=1;
                     }
+                    if(sqfysl<item.yshsl){
+                        item.sqfysl=item.yshsl;
+                    }
                 }
             },
             dataBlur(item,name,header){
@@ -1504,19 +1517,23 @@
 
                 //查询是否允许删除
 
-                let res2 = fco.callJava().class("PzglWlupdateUtil").method("updatePzglByPzglId").params().string(this.wzfy[name].data[r].pzgl).send();
-                if (!res2.result) {
+                let res2 = fco.callJava().class("PzglWlupdateUtil").method("updatePzglByPzglId").params().string(this.wzfy[name].data[r].pzgl,this.wzfy[name].data[r].fygl).send();
+                if(res2.result){
+                    if (res2.data) {
                     console.error(res2);
 
-                    this.errorMsg("删除发运物料失败，已审核，交货单：" + res2.result);
-                
+                    this.errorMsg("不允许删除发运物料，已审核，交货单：" + res2.data);
+                    }else{
+                        if(id){
+                            this.wzfy.fywl.dels.push(id);
+                        }
+                        this.wzfy[name].data.splice(r,1);
+                    }
 
                 }else{
-                    if(id){
-                        this.wzfy.fywl.dels.push(id);
-                    }
-                    this.wzfy[name].data.splice(r,1);
+                    this.errorMsg("删除发运物料失败，不允许删除");
                 }
+                
 
                 
             },

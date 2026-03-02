@@ -184,8 +184,8 @@
     import axios from "../../utils/http";
     import {fccopen as fco} from "../../utils/fccopen";
     import {fengerUtils as fus} from "../../utils/fengerUtils";
-    import dataEdit from "../../plugin/common/dataEdit.vue";
-    import selectDialog from "../../plugin/common/selectDialog1.vue";
+    import dataEdit from "../../utils/common/dataEdit.vue";
+    import selectDialog from "../../utils/common/selectDialog1.vue";
 
     export default {
         name: "wzfy",
@@ -1235,49 +1235,84 @@
                 };
                 return {
                     tpfh(xmxx){
-                        let data=fco.open().select().from("xmzy").where(`xm='${xmxx.id}' and (lcb='项目出厂' or lcb='服务完成')`).one();
+                        let data=fco.open().select().from("xmzy").where(`xm='${xmxx.id}' and (lcb='项目出厂' or lcb='服务完成') and is_deleted ='0' `).one();
                         if(!data){
                             return "项目没有里程碑为项目出厂的作业";
                         }
-
-                        // let dataDdxx = fco.open().select().from("dd").where(`xm='${xmxx.id}' and lcb='项目出厂'`).one();
-                        // let dataDdxx = fco.open().select().from("ddrkxx").sql(`select dd.id,xm.name,wzsyjtpfh from  ddrkxx dd left join xmxx xm on xm.name = dd.wbsbh
-                        // where dd.is_deleted ='0' and xm.is_deleted ='0' and xm.id = '${xmxx.id}'`);
-
-                        let dataDdxx = fco.open().select().from("ddrkxx").sql(`select dd.id,xm.name,wzsyjtpfh from xmxx xm left join ddrkxx dd on  xm.name = dd.wbsbh and dd.is_deleted ='0' where xm.is_deleted ='0' and xm.id = '${xmxx.id}'`);
-                         
-                        if(dataDdxx && dataDdxx.length>0){
-                            
-                            let ddid=fmt(dataDdxx[0].id);
-                            let wzsyjtpfh=fmt(dataDdxx[0].wzsyjtpfh);
-                            if(ddid == undefined  || ddid == null || ddid =='')
-                            {
-                                if(wzsyjtpfh == undefined    || wzsyjtpfh == null  || wzsyjtpfh ==''){
-                                    return "未正式移交项目，请先申请特批；";
-                                }else{
-                                    let htbh = xmxx.name.substring(0,xmxx.name.indexOf("/")) ;
-                                     //已达特批的标识，需要确认是否存在订单
-                                    let hthDdxx = fco.open().select().from("ddrkxx").sql(`select dd.sdf from ddrkxx dd where dd.is_deleted ='0' and dd.hth = '${htbh}' and dd.sdf != '' and dd.sdf is not null`);
-                                    if(hthDdxx && hthDdxx.length>0 ){
-                                         let KUNNR = fmt(hthDdxx[0].sdf);
-                                         if(KUNNR == undefined    || KUNNR == null  || KUNNR =='')
-                                         {
-                                              return "项目销售订单异常，请联系系统管理员处理后，再提交发运计划；";
-
-                                         }
+                        let zxmbh = xmxx.zxmbh;
+                        let zxmbhtpbs =  "";
+                        if(zxmbh){
+                            let dataDdxx = fco.open().select().from("ddrkxx").sql(`select dd.id,xm.name,wzsyjtpfh from xmxx xm left join ddrkxx dd on  xm.name = dd.wbsbh and dd.is_deleted ='0' where xm.is_deleted ='0' and xm.id = '${zxmbh}'`);
+                            if(dataDdxx && dataDdxx.length>0){
+                                
+                                let ddid=fmt(dataDdxx[0].id);
+                                let wzsyjtpfh=fmt(dataDdxx[0].wzsyjtpfh);
+                                if(ddid == undefined  || ddid == null || ddid =='')
+                                {
+                                    
+                                    if(wzsyjtpfh == undefined    || wzsyjtpfh == null  || wzsyjtpfh ==''){
+                                        // return "未正式移交项目，请先申请特批，如不清楚是否正式移交反馈销售经理确认；如已完成未移交发货特批申请，找项目助理维护 未签约特批发货标识；";
+                                        zxmbhtpbs = "";
                                     }else{
-                                        return "项目销售订单异常，请联系系统管理员处理后，再提交发运计划；";
-                                    }
+                                        zxmbhtpbs = "1";
+                                        let htbh = xmxx.name.substring(0,xmxx.name.indexOf("/")) ;
+                                        //已达特批的标识，需要确认是否存在订单
+                                        let hthDdxx = fco.open().select().from("ddrkxx").sql(`select dd.sdf from ddrkxx dd where dd.is_deleted ='0' and dd.hth = '${htbh}' and dd.sdf != '' and dd.sdf is not null`);
+                                        if(hthDdxx && hthDdxx.length>0 ){
+                                            let KUNNR = fmt(hthDdxx[0].sdf);
+                                            if(KUNNR == undefined    || KUNNR == null  || KUNNR =='')
+                                            {
+                                                return "项目销售订单异常，请联系系统管理员处理后，再提交发运计划；";
 
+                                            }
+                                        }else{
+                                            return "项目销售订单异常，请联系系统管理员处理后，再提交发运计划；";
+                                        }
+
+                                    }
+                                    
+                                    
                                 }
+
+                                
                                 
                                 
                             }
-
-                            
-                            
-                            
                         }
+                        // else{
+                            let dataDdxx = fco.open().select().from("ddrkxx").sql(`select dd.id,xm.name,wzsyjtpfh from xmxx xm left join ddrkxx dd on  xm.name = dd.wbsbh and dd.is_deleted ='0' where xm.is_deleted ='0' and xm.id = '${xmxx.id}'`);
+                            if(dataDdxx && dataDdxx.length>0){
+                                
+                                let ddid=fmt(dataDdxx[0].id);
+                                let wzsyjtpfh=fmt(dataDdxx[0].wzsyjtpfh);
+                                if(ddid == undefined  || ddid == null || ddid =='')
+                                {
+                                    if((wzsyjtpfh == undefined    || wzsyjtpfh == null  || wzsyjtpfh =='') && zxmbhtpbs !="1"){
+                                        return "未正式移交项目，请先申请特批，特批后找项目助理维护 未签约特批发货标识；";
+                                    }else{
+                                        let htbh = xmxx.name.substring(0,xmxx.name.indexOf("/")) ;
+                                        //已达特批的标识，需要确认是否存在订单
+                                        let hthDdxx = fco.open().select().from("ddrkxx").sql(`select dd.sdf from ddrkxx dd where dd.is_deleted ='0' and dd.hth = '${htbh}' and dd.sdf != '' and dd.sdf is not null`);
+                                        if(hthDdxx && hthDdxx.length>0 ){
+                                            let KUNNR = fmt(hthDdxx[0].sdf);
+                                            if(KUNNR == undefined    || KUNNR == null  || KUNNR =='')
+                                            {
+                                                return "项目销售订单异常，请联系系统管理员处理后，再提交发运计划；";
+
+                                            }
+                                        }else{
+                                            return "项目销售订单异常，请联系系统管理员处理后，再提交发运计划；";
+                                        }
+
+                                    }
+                                    
+                                    
+                                }
+                                
+                            }
+                        // }
+
+                        
                         if(data.htydhk){
                             let htydhk=fmt(data.htydhk);
                             let val=htydhk.replace("%","");
@@ -1301,6 +1336,37 @@
                         }
                         return "";
                     },
+                    tpfhzxm(xmxx,tpfhbs){
+                        let data=fco.open().select().from("xmzy").where(`xm='${xmxx}' and (lcb='项目出厂' or lcb='服务完成')`).one();
+                        if(data){
+                            
+                    
+                            if(data.htydhk){
+                                let htydhk=fmt(data.htydhk);
+                                let val=htydhk.replace("%","");
+                                if(val==0){
+                                    return "";
+                                }
+                            }
+                            if(data.lcbyhk){
+                                let lcbyhk=fmt(data.lcbyhk);
+                                let val=lcbyhk.replace("%","");
+                                if(val>=100){
+                                    return "";
+                                }
+                            }
+                            let zhuxmxx=fco.open().select().from("xmxx").where(`id='${xmxx}' `).one();
+
+                            if(zhuxmxx.tpfhbs!="1" && tpfhbs!="1"){                                                     
+                                let msg="主项目发货款不具备发货条件";
+                                fus.errorReason(msg)
+                                    .right(`xmzy.htydhk=0 or xmzy.lcbyhk=100 or xmxx.tpfhbs=1`)
+                                    .error(`xmzy.htydhk=${data.htydhk} or xmzy.lcbyhk=${data.lcbyhk} or xmxx.tpfhbs=${xmxx.tpfhbs}`);
+                                return msg;
+                            }
+                        }
+                        return "";
+                    },
                 };
             },
             loadBaseData(){
@@ -1314,6 +1380,10 @@
                     this.wzfy.loading.text=err;
                     return ;
                 }
+
+                
+                
+
                 this.wzfy.xmxx=xmxx;
                 let system=this.wzfy.system.data[0];
                 system.xm=xmid;
@@ -1887,8 +1957,9 @@
                 }
               }
             //    if(wlsl != arr.length || isOk){
-                if(false){
-                this.wzfy.base.data[0]["sfxysp"] = '是';
+                let sfjr = false;
+                if(sfjr){
+                    this.wzfy.base.data[0]["sfxysp"] = '是';
                   // console.log(this.wzfy.base.data[0]);
                   //  this.errorMsg("物料数量与查询结果不一致！");
                   //  return;
@@ -1983,6 +2054,8 @@
                     //fcs.endTest();
                     // this.doCancel();
                     // this.reset();
+                }else{
+                    this.isButtonDisabled = false;
                 }
             },
             reEdit(id){

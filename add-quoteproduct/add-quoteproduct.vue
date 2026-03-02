@@ -1591,15 +1591,28 @@ console.log(res.data.data);
     },
     async hscgjhandlerChange(e, row) {
       if (!row.sffbwl) {
-        this.rowData = row;
-        this.rowData.dj = (e * 1.1).toFixed(2);
-        if (this.rowData.dj > 0) {
-          let zkbl = this.rowData.xsjg / this.rowData.dj * 100
-          this.rowData.zkbl = zkbl.toFixed(2);
+        
+        if(row.wlbm == '9000000005' || row.wlbm == '9000000006' || row.wlbm == '1200551018' || row.wlbm == '1200551017'){
+            this.rowData = row;
+            this.rowData.dj = (e * 1.0).toFixed(2);
+            if (this.rowData.dj > 0) {
+              let zkbl = this.rowData.xsjg / this.rowData.dj * 100
+              this.rowData.zkbl = zkbl.toFixed(2);
+            }
+
+        }else{
+            this.rowData = row;
+            this.rowData.dj = (e * 1.1).toFixed(2);
+            if (this.rowData.dj > 0) {
+              let zkbl = this.rowData.xsjg / this.rowData.dj * 100
+              this.rowData.zkbl = zkbl.toFixed(2);
+            }
+
         }
+        
       } else {
         this.rowData = row;
-        this.rowData.dj = (e * 1.1).toFixed(2);
+        this.rowData.dj = (e * 1).toFixed(2);
         if (this.rowData.dj > 0) {
           let zkbl = this.rowData.xsjg / this.rowData.dj * 100
           this.rowData.zkbl = zkbl.toFixed(2);
@@ -1701,7 +1714,7 @@ console.log(res.data.data);
           }
         }else {
             if(!/^\d+.?\d*$/.test(data.sl)) {
-                return row + "当前报价不是补充合同/扩容合同，数量必须为正整数";
+                return row + "当前报价不是补充合同/扩容合同，物料数量必须为正整数";
           }
         }
       }

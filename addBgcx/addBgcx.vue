@@ -270,8 +270,8 @@
     import axios from "../../utils/http";
     import {fccopen as fco} from "../../utils/fccopen";
     import {fengerUtils as fus} from "../../utils/fengerUtils";
-    import dataEdit from "../../plugin/common/dataEdit.vue";
-    import selectDialog from "../../plugin/common/selectDialog.vue";
+    import dataEdit from "../../utils/common/dataEdit.vue";
+    import selectDialog from "../../utils/common/selectDialog.vue";
 
     export default {
         name: "bgcx",
@@ -669,7 +669,7 @@
                         button:"增加费用",
                         copy:{
                             fymc:{
-                                fields:["id@fygl","name@fymc","je","ye@bgqje","je@bghfy"]
+                                fields:["id@fygl","name@fymc","je","je@bgqje","je@bghfy"]
                             }
                         },
                         index:-1,
@@ -693,7 +693,7 @@
                                     },
                                     {
                                         label:"余额",
-                                        field:"ye",
+                                        field:"je",
                                     },
                                     {
                                         label:"变更余额",
@@ -781,14 +781,14 @@
                         copy:{
                             wlmc:{
                                 // fields:["id@pzgl","name@wlmc","wlbh@wlbm","sl","dw","sl@bghsl","wlsx"]
-                                fields:["id@pzgl","name@wlmc","wlbh@wlbm","sl","dw","sl@bghsl","wlsx","wlzcbnew@wlzcb","htbh","cpx","enmng","fhsl","wlsx","prosblx","sjbm@sjbm","sbdkz@sbdkz"]
+                                fields:["id@pzgl","name@wlmc","wlbh@wlbm","sl","dw","sl@bghsl","wlsx","wlzcbnew@wlzcb","htbh","cpx","enmng","fhsl","wlsx","prosblx","sjbm@sjbm","sbdkz@sbdkz","ysj@ysj","rksl@rksl","matkl"]
                             },
                             xmwl:{
-                                fields:["name@wlmc","cpdm@wlbm","wlsx","prosblx","pzbjsxhbm@sjbm"]
+                                fields:["name@wlmc","cpdm@wlbm","wlsx","prosblx","pzbjsxhbm@sjbm","matkl","sbdkz"]
                             },
                             wl2pzgl:{
-                                fields:["name","cpdm@wlbh","sl","vrkme@dw","beskz@cglx","sfyx","productprice@bzjg",
-                                    "werks@gcbm","vendor@sccj","groes@gg","normt@ybxh","jhjhsj","webaz@shsj","wlsx","prosblx","pzbjsxhbm@sjbm","sbdkz@sbdkz"]
+                                fields:["name","cpdm@wlbh","sl","vrkme@dw","beskz@cglx","sfyx","productprice@bzjg","htbh","cpx",
+                                    "werks@gcbm","vendor@sccj","groes@gg","normt@ybxh","jhjhsj","webaz@shsj","wlsx","prosblx","pzbjsxhbm@sjbm","sbdkz@sbdkz","matkl"]
                             }
                         },
                         index:-1,
@@ -885,6 +885,11 @@
                                         label:"独立集中",
                                         field:"sbdkz",
                                     }
+                                    ,
+                                    {
+                                        label:"物料组",
+                                        field:"matkl",
+                                    }
                                 ],
                             }
                         },
@@ -899,6 +904,10 @@
                             bghsl:"",
                             dw:"",
                             sfbg:"",
+                            htbh:"",
+                            cpx:"",
+                            matkl:"",
+                                sbdkz:"",
                             isPzgl:false,
                         },
                         data:[
@@ -913,6 +922,10 @@
                                 bghsl:"",
                                 dw:"",
                                 sfbg:"",
+                                htbh:"",
+                                cpx:"",
+                                matkl:"",
+                                sbdkz:"",
                                 isPzgl:false,
                             }
                         ],
@@ -961,7 +974,7 @@
                                 // min:0,
                                 validate(val){
                                     if(val*1==0){
-                                        return "变更数量不能为0";
+                                        // return "变更数量不能为0";
                                     }
                                     return "";
                                 },
@@ -1020,6 +1033,22 @@
                               width:100,
                             },
                             {
+                              label:"预算价(单价)",
+                              required:false,
+                              readonly:true,
+                              field:"ysj",
+                              type:"number",
+                              width:100,
+                            },
+                            {
+                              label:"分包变更金额",
+                              required:false,
+                              readonly:true,
+                              field:"fbbgje",
+                              type:"number",
+                              width:100,
+                            },
+                            {
                               label:"提货数",
                               required:false,
                               readonly:true,
@@ -1045,6 +1074,20 @@
                               required:false,
                               readonly:true,
                               field:"sbdkz",
+                              width:80,
+                            },
+                            {
+                              label:"入库数量",
+                              required:false,
+                              readonly:true,
+                              field:"rksl",
+                              width:80,
+                            },
+                            {
+                              label:"物料组",
+                              required:false,
+                              readonly:true,
+                              field:"matkl",
                               width:80,
                             },
                             
@@ -1724,6 +1767,16 @@
                     // this.console.log("isDisabled",`readonly:${header.readonly},isPzgl:${item.isPzgl}`);
                     return false;
                 }
+                if(header.field=="ysj" && item.isPzgl  && item.sftxysj == "1"){
+                    // this.console.log("isDisabled",`readonly:${header.readonly},isPzgl:${item.isPzgl}`);
+                    return false;
+                }else if(header.field=="ysj" && item.isPzgl  && this.istxysj(item.wlbm,item.matkl)){
+                    return false;
+                }
+                if(header.field=="fbbgje"  &&item.wlsx=="分包"  && item.sl!="0" && item.bgsl=="0" ){
+                    return false;
+                }
+
                 if(header.readonly!=undefined){
                     return header.readonly;
                 }
@@ -1774,13 +1827,20 @@
                         }
 
                         // let condition=`p.xmxx='${xmid}' and (p.spzt<>'审批中' or spzt is null)   and p.sl <> 0 and p.is_deleted=0 and  (wlsx='项目物料' or wlsx='分包') and (p.wlbh not like '9000000006%' or p.wlbh is null) and (p.wlzt!='已发货' or p.wlzt is null)  `;
-                        let condition=`p.xmxx='${xmid}' and (p.spzt<>'审批中' or spzt is null)   and p.sl <> 0 and p.is_deleted=0 and  (wlsx='项目物料' or (wlsx='分包' and (EBELN is null or EBELN ='')))  and (p.wlzt!='已发货' or p.wlzt is null)  `;
+                        let condition=`p.xmxx='${xmid}' and (p.spzt<>'审批中' or spzt is null)   and p.sl <> 0 and p.is_deleted=0 and  (wlsx='项目物料' or (wlsx='分包' and ((EBELN is null or EBELN ='') OR CAST(rksl AS DECIMAL(3,2))<1) and p.name not like '关联交易%'))  and (p.wlzt!='已发货' or p.wlzt is null)  `;
+                        if(this.bgcx.xmxx.ymxzbs!='自动生成'){
+                            condition=`p.xmxx='${xmid}' and (p.spzt<>'审批中' or spzt is null)   and p.sl <> 0 and p.is_deleted=0 and  (wlsx='项目物料')  and (p.wlzt!='已发货' or p.wlzt is null)  `;
+                        }
+                        
                         this.console.log("querySearch",type,keyword);
                         arr=open.select().from("pzgl").sql(`select p.*,w.SBDKZ sbdkz,case w.STPRS_1 when 0 then pro.sscb else   ifnull(w.STPRS_1, pro.sscb) end as  gccb,i.listprice as biaozhunjiage, case gcsyfl when '1' then '外购品' else  ifnull(pro.wgplx,pro.sblx) end as  prosblx,case p.wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew from pzgl p left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm not like '900000000%' left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ="0" and w.werks='${werks}' left join pricebookitem i on i.productid = pro.id where ${condition} ${otherWhere} limit 20`);
                         for(let obj of arr){
                             obj.value=obj.name;
                             let wlbh=obj.wlbh?obj.wlbh+'-':'';
                             obj.option={text:`${wlbh}${obj.name}`};
+                            
+
+
                         }
                         break;
                     }
@@ -1788,10 +1848,7 @@
                         if(keyword){
                             otherWhere+=` and name like '%${keyword}%'`;
                         }
-                        arr=open.select().from("fyjh").sql(`select * from fyjh where is_deleted=0 and xmxx='${xmid}' and cbys in ('6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302')  ${otherWhere} limit 20`);
-                        if(xmid=='a012025EFF59A99okfRM'){
-                                arr=open.select().from("fyjh").sql(`select * from fyjh where is_deleted=0 and xmxx='${xmid}' and cbys in ('6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302','6401050203')  ${otherWhere} limit 20`);
-                        }
+                        arr=open.select().from("fyjh").sql(`select * from fyjh where is_deleted=0 and xmxx='${xmid}' and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302')  ${otherWhere} limit 20`);
                         for(let obj of arr){
                             obj.value=obj.name;
                             obj.option={text:obj.name};
@@ -1839,16 +1896,23 @@
                 this.copyFinished(copy,type);
                 fus.copyObject(item,this.bgcx[name].data[i],copy);
                 if(type=="bgwl_xmwl"){
-                    this.bgcx[name].data[i].bgjg={type:"新增物料",bzjg:item.gccb,cglx:item.sblx,sj:item.biaozhunjiage,gcsyflbs:item.gcsyflbs,sbdkz:item.sbdkz};
+                    this.bgcx[name].data[i].bgjg={type:"新增物料",bzjg:item.gccb,cglx:item.sblx,sj:item.biaozhunjiage,gcsyflbs:item.gcsyflbs,sbdkz:item.sbdkz,matkl:item.matkl};
                 }else if(type=="bgwl_wlmc"){
-                    this.bgcx[name].data[i].bgjg={type:"配置管理",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcbnew,enmng:item.enmng,fhsl:item.fhsl,sbdkz:item.sbdkz,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]};
+                    this.bgcx[name].data[i].bgjg={type:"配置管理",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcbnew,enmng:item.enmng,fhsl:item.fhsl,matkl:item.matkl,sbdkz:item.sbdkz,ysj:item.ysj,rksl:item.rksl,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]};
                     let pzgl={...user,wlsx:"项目物料"};
                     let wlsx = item.wlsx||"";
                     if(wlsx=='分包'){
                         
                         this.bgcx[name].data[i].bgjg={type:"分包",je:item.fbjg,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcb,enmng:item.enmng,fhsl:item.fhsl,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]};
                     }
+                    
                     fus.copyObject(item,pzgl,wl2pzgl);
+                    if(wlsx=='项目物料' && item.wlbh == '9000000006' && (item.name == undefined || item.name==""|| item.name==null) )
+                    {
+                        pzgl.wlmc ="仪表非标物料";
+
+                    }
+                    
                     this.bgcx[name].data[i].pzglData=pzgl;
                 }else if(type=='bgrg_xmzymc'){
                     let xmid=this.bgcx.detailId;
@@ -1911,8 +1975,11 @@
 
                         }
 
-                        // let condition=`xmxx='${xmid}' and (spzt<>'审批中' or spzt is null)  and (wlsx='项目物料' or wlsx ='分包') and p.is_deleted=0 and (p.wlbh not like '9000000006%' or p.wlbh is null)  and  (p.wlzt!='已发货' or p.wlzt is null) `;
-                        let condition=`xmxx='${xmid}' and (spzt<>'审批中' or spzt is null)    and p.sl <> 0 and (wlsx='项目物料' or (wlsx='分包' and (EBELN is null or EBELN =''))) and p.is_deleted=0  and  (p.wlzt!='已发货' or p.wlzt is null) `;
+                        let condition=`xmxx='${xmid}' and (spzt<>'审批中' or spzt is null)    and p.sl <> 0 and (wlsx='项目物料' or (wlsx='分包' and ((EBELN is null or EBELN ='') OR CAST(rksl AS DECIMAL(2,2))<1) and p.name not like '关联交易%')) and p.is_deleted=0  and  (p.wlzt!='已发货' or p.wlzt is null) `;
+
+                        if(this.bgcx.xmxx.ymxzbs!='自动生成'){
+                            condition=`xmxx='${xmid}' and (spzt<>'审批中' or spzt is null)    and p.sl <> 0 and (wlsx='项目物料' ) and p.is_deleted=0  and  (p.wlzt!='已发货' or p.wlzt is null) `;
+                        }
 
                         result.list=open.select().from("pzgl").sql(`select p.*,w.SBDKZ sbdkz,case w.STPRS_1 when 0 then pro.sscb else   ifnull(w.STPRS_1, pro.sscb) end as  gccb,i.listprice as biaozhunjiage,case gcsyfl when '1' then '外购品' else  ifnull(pro.wgplx,pro.sblx) end  as prosblx,case p.wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew from pzgl p left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm !='9000000005' and pro.cpdm !='9000000006' and pro.sllx !=''  and pro.sllx is not null  left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ='0' and w.werks=${werks} left join pricebookitem i on i.productid = pro.id where ${condition} ${where} limit ${(current-1)*size},${current*size}`);
                         result.total=open.select().from("pzgl p").where(`${condition} ${where}`).count();
@@ -1922,14 +1989,8 @@
                         if(keyword){
                             where=` and name like '%${keyword}%'`;
                         }
-                        result.list=open.select().from("fyjh").sql(`select * from fyjh where xmxx='${xmid}' and cbys in ('6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') and is_deleted=0 ${where} limit ${(current-1)*size},${current*size}`);
-                        result.total=open.select().from("fyjh").where(`xmxx='${xmid}' and is_deleted=0 and cbys in ('6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') ${where}`).count();
-
-                        if(xmid=='a012025EFF59A99okfRM'){
-                            result.list=open.select().from("fyjh").sql(`select * from fyjh where xmxx='${xmid}' and cbys in ('6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302','6401050203') and is_deleted=0 ${where} limit ${(current-1)*size},${current*size}`);
-                            result.total=open.select().from("fyjh").where(`xmxx='${xmid}' and is_deleted=0 and cbys in ('6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302','6401050203') ${where}`).count();
-
-                        }
+                        result.list=open.select().from("fyjh").sql(`select * from fyjh where xmxx='${xmid}' and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') and is_deleted=0 ${where} limit ${(current-1)*size},${current*size}`);
+                        result.total=open.select().from("fyjh").where(`xmxx='${xmid}' and is_deleted=0 and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') ${where}`).count();
 
                         break;
                     }
@@ -1953,15 +2014,10 @@
                     case "bgwl_xmwl":{
                         if(keyword){
                             where=` and (p.name like '%${keyword}%' or p.cpdm like '%${keyword}%' or p.normt like '%${keyword}%' or pzb.jsxhbm like '%${keyword}%')`;
-                            // where=` and (p.name like '%${keyword}%' or p.cpdm like '%${keyword}%' or p.normt like '%${keyword}%')`;
                         }
-                        result.list=open.select().from("product").sql(`select p.*,w.SBDKZ sbdkz,w.STPRS_1 gccb,case  w.mmsta  when '01' then '禁止采购' when '02' then '禁止生产' when '03' then '允许采购' else '' end as mmsta,item.listprice as biaozhunjiage,case gcsyfl when '1' then '外购品' else  ifnull(p.wgplx,p.sblx) end as  prosblx from (select p.id,p.name,pzb.jsxhyxj,p.sblx,p.wgplx,p.cpdm,p.syxhbm,p.gcsyfl,pzb.jsxhbm as pzbjsxhbm,p.normt,p.groes,p.vendor   from product p left join  syxhpzbb  pzb on pzb.name = p.cpdm and pzb.is_deleted ='0'  where   p.is_deleted=0    ${where}  ) p left join wlgc w on ifnull(p.pzbjsxhbm,p.cpdm)= w.name and w.is_deleted ='0' left join pricebookitem item on item.productid = p.id where `+
-                        `(p.id = '0092024F616BB7Fq4Zvi' or p.cpdm !='9000000006'  ) and ( (p.sblx ='自产品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='')  and w.werks=${werks} ) or (p.sblx ='外购品' and p.wgplx ='外购品' and w.STPRS_1!=0 and w.werks=${werks} ) or (p.sblx ='外购品' and p.wgplx !='外购品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and w.werks=${werks}  ) or (p.gcsyfl = '1' and w.STPRS_1!=0 and w.werks=${werks} ) or (P.cpdm like 'D%') ) limit ${(current-1)*size},${current*size}`);
+                        result.list=open.select().from("product").sql(`select p.*,w.SBDKZ sbdkz,w.STPRS_1 gccb,case  w.mmsta  when '01' then '禁止采购' when '02' then '禁止生产' when '03' then '允许采购' else '' end as mmsta,item.listprice as biaozhunjiage,case gcsyfl when '1' then '外购品' else  ifnull(p.wgplx,p.sblx) end as  prosblx from (select p.matkl,p.id,p.name,pzb.jsxhyxj,p.sblx,p.wgplx,p.cpdm,p.syxhbm,p.gcsyfl,pzb.jsxhbm as pzbjsxhbm,p.normt,p.groes,p.vendor   from product p left join  syxhpzbb  pzb on pzb.name = p.cpdm and pzb.is_deleted ='0'  where   p.is_deleted=0    ${where}  ) p left join wlgc w on ifnull(p.pzbjsxhbm,p.cpdm)= w.name and w.is_deleted ='0' left join pricebookitem item on item.productid = p.id where `+
+                        `(p.id = '0092024F616BB7Fq4Zvi' or p.cpdm !='9000000006'  ) and ( (p.sblx ='自产品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='')  and w.werks=${werks} ) or (p.sblx ='外购品' and (p.wgplx ='外购品' or p.wgplx ='ODM/OEM') and w.STPRS_1!=0 and w.werks=${werks} ) or (p.sblx ='外购品' and p.wgplx !='外购品'  and p.wgplx !='ODM/OEM' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and w.werks=${werks}  ) or (p.gcsyfl = '1' and w.STPRS_1!=0 and w.werks=${werks} ) or (P.cpdm like 'D%') ) limit ${(current-1)*size},${current*size}`);
 
-                        // result.list=open.select().from("product").sql(`select p.*,w.STPRS_1 gccb,item.listprice as biaozhunjiage,ifnull(p.wgplx,p.sblx)  prosblx from product p left join wlgc w on w.wlmc = p.id left join pricebookitem item on item.productid = p.id where `+
-                        // `p.is_deleted=0 and ((p.sblx ='自产品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='')  and w.werks=${werks} ) or (p.sblx ='外购品' and p.wgplx ='外购品' and w.STPRS_1!=0 and w.werks=${werks} ) or (p.sblx ='外购品' and p.wgplx !='外购品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and w.werks=${werks}  ) or (p.gcsyfl = '1' and w.STPRS_1!=0 and w.werks=${werks} ) or (P.cpdm like 'D%') )  ${where} limit ${(current-1)*size},${current*size}`);
-                        
-                        // result.total=open.select().from("product").sql(`select count(p.id) from product p left join wlgc w on w.wlmc = p.id left join pricebookitem item on item.productid = p.id where p.is_deleted=0 and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and  w.werks=${werks} ${where}`);
                         break;
                     }
                 }
@@ -2005,13 +2061,21 @@
                                     let pzgl={...user,wlsx:"项目物料"};
                                     fus.copyObject(item,pzgl,wl2pzgl);
                                     this.bgcx[name].data[i].pzglData=pzgl;
-                                    this.bgcx[name].data[i].bgjg={type:"新增物料",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,gcsyflbs:item.gcsyflbs,sbdkz:item.sbdkz};
+                                    this.bgcx[name].data[i].matkl = pzgl.matkl;
+                                    // this.bgcx[name].data[i].pzglData
+                                    // this.bgcx[name].data[i].pzglData
+                                    this.bgcx[name].data[i].bgjg={type:"新增物料",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,gcsyflbs:item.gcsyflbs,sbdkz:item.sbdkz,matkl:item.matkl};
                                 }else if(type=="bgwl_wlmc"){
-                                    this.bgcx[name].data[i].bgjg={type:"配置管理",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcbnew,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]};
+                                    this.bgcx[name].data[i].bgjg={type:"配置管理",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcbnew,ysj:item.ysj,rksl:item.rksl,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]};
                                     let wlsx=item.wlsx||"";
                                     if(wlsx=='分包'){
                         
                                         this.bgcx[name].data[i].bgjg={type:"分包",je:item.fbjg,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcb,enmng:item.enmng,fhsl:item.fhsl,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]};
+                                    }
+                                    if(wlsx=='项目物料' && item.wlbh == '9000000006' && (item.name == undefined || item.name==""|| item.name==null) )
+                                    {
+                                        this.bgcx[name].data[i].wlmc ="仪表非标物料";
+
                                     }
                                 }else if(type=='bgrg_xmzymc'){
                                     if(cpxs.length==1){
@@ -2035,12 +2099,17 @@
                                     data.pzglData=pzgl;
                                     data.bgjg={type:"新增物料",bzjg:src.gccb,cglx:src.prosblx,sj:src.biaozhunjiage,gcsyflbs:src.gcsyflbs};
                                 }else if(type=="bgwl_wlmc"){
-                                    data.bgjg={type:"配置管理",bzjg:src.gccb,cglx:src.prosblx,sj:src.biaozhunjiage,wlzcb:src.wlzcbnew};
+                                    data.bgjg={type:"配置管理",bzjg:src.gccb,cglx:src.prosblx,sj:src.biaozhunjiage,wlzcb:src.wlzcbnew,ysj:src.ysj,rksl:src.rksl};
                                     let wlsx=src.wlsx||"";
                                     if(wlsx=='分包'){
                         
                                         this.bgcx[name].data[i].bgjg={type:"分包",je:src.fbjg};
                                     }
+                                    if(wlsx=='项目物料' && src.wlbh == '9000000006' && (src.name == undefined || src.name==""|| src.name==null) )
+                                    {
+                                        this.bgcx[name].data[i].wlmc ="仪表非标物料";
+
+                                    } 
 
                                 }else if(type=='bgrg_xmzymc'){
                                     if(cpxs.length==1){
@@ -2112,14 +2181,9 @@
                 let copy=this.bgcx[name].copy[header.field];
                 let list=[];
                 let select=fco.open().select();
-                let werks=this.bgcx.xmxx.werks;
+                // let werks=this.bgcx.xmxx.werks;
                 switch (type) {
                     case "bgwl_wlmc":{
-                        let condition=`xmxx='${xmid}' and (spzt<>'审批中' or spzt is null) and is_deleted=0 `;
-                        // let where=`and p.is_deleted=0 and p.wlbh !='9000000006' and w.werks=${werks} and (p.name like '%${keyword}%' or p.wlbh like '%${keyword}%' or p.wlsx like '%${keyword}%')`;
-                        let where=`and p.is_deleted=0  and w.werks=${werks} and (p.name like '%${keyword}%' or p.wlbh like '%${keyword}%' or p.wlsx like '%${keyword}%')`;
-                        list=open.select().from("pzgl").sql(`select p.*,w.SBDKZ sbdkz,w.STPRS_1 gccb,i.listprice as biaozhunjiage,case gcsyfl when '1' then '外购品' else  ifnull(pro.wgplx,pro.sblx) end as    prosblx from pzgl p left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ="0" left join pricebookitem i on i.productid = pro.id where ${condition} ${where} limit ${(current-1)*size},${current*size}`);
-                        item.bgjg={type:"配置管理",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcb,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]};
                         break;
                     }
                     case "bgfy_fymc":{
@@ -2155,14 +2219,14 @@
             },
             copyFinished(copy,type){
                 this.console.log("copyFinished",type);
-                let xmid=this.bgcx.detailId;
+                // let xmid=this.bgcx.detailId;
                 switch (type) {
                     case "bgrg_xmzymc":
                     case "bgrg_cpxmc":{
                         copy.copied=(item)=>{
                             if(item.cpx!=""&&item.zymc!=""){
                                 fco.open().select().from("rztbhz")
-                                .sql(`select * from rztbhz where xmbh = '${xmid}' and zymc = '${item.zymc}' and cpx = '${item.cpx}' and is_deleted = '0' order by createdate desc limit 1`);
+                                .sql(`select (100-ifnull(ytbzb,0)-ifnull(cshtbbl,0)-ifnull(bgbl,0)) as sygzlbl from cpxzybghz where  zymc = '${item.zymc}' and xmcpx= '${item.cpx}' and is_deleted = '0' order by createdate desc limit 1`);
                                 let hz=fco.getOne();
                                 if(hz){
                                     item.sygzbl=hz.sygzlbl;
@@ -2201,7 +2265,7 @@
                 let xmid = this.bgcx.xmxx.xmbh;
                 let ymxzbs = this.bgcx.xmxx.ymxzbs;
 
-                if((xmxxdqlcb=='系统投运' || xmxxdqlcb=='最终验收' || xmxxdqlcb=='项目关闭' || xmxxdqlcb=='质保完成' ) && xmid !='a0120235F4A1DC3eqHdW')
+                if((xmxxdqlcb=='系统投运' || xmxxdqlcb=='最终验收' || xmxxdqlcb=='项目关闭' || xmxxdqlcb=='质保完成' ) && xmid !='a0120235F4A1DC3eqHdW' && type =='bgwl')
                 {
                     this.warnMsg("项目投运翻牌后不允许发生成本！");
                     return;
@@ -2308,6 +2372,7 @@
                         item.pzglData.wlzcb=item.wlzcb;
                         item.pzglData.wlsycb=item.wlzcb;
                         item.pzglData.sjbm=item.sjbm;
+                        item.pzglData.ysj=item.ysj;
 
                         // item.pzglData.bgsl=item.pzglData.jhjhsj;
                         if(item.bgjg.type == '新增物料' || (item.bgjg.type == '分包' && item.bgsl>0 )){
@@ -2400,7 +2465,6 @@
             showImp(){
 
                 let xmxxdqlcb = this.bgcx.xmxx.dqlcb;
-                let xmid = this.bgcx.xmxx.xmbh;
 
                 if((xmxxdqlcb=='系统投运' || xmxxdqlcb=='最终验收' || xmxxdqlcb=='项目关闭' || xmxxdqlcb=='质保完成' ))
                 {
@@ -2410,7 +2474,7 @@
 
                 let excel=this.bgcx.bgwl.excel;
                 excel.show=true;
-                excel.errors=[];e
+                excel.errors=[];
                 excel.data.list=[];
                 excel.data.percent.value=0;
                 excel.data.percent.text="正在准备导入";
@@ -2429,9 +2493,7 @@
                     query.reset();
                     for(let i=0;i<data.list.length;i++){
                         let item=data.list[i];
-                        // if(!item.wlmc){
-                        //     excel.errors.push(`第${i+2}行【物料名称】不能为空。`);
-                        // }
+
                         if(!item.wlbm){
                             excel.errors.push(`第${i+2}行【物料编码】不能为空。`);
                         }
@@ -2439,14 +2501,12 @@
                             let tj=`xmxx='${xmid}' and (spzt<>'审批中' or spzt is null) and p.is_deleted=0 and p.id='${item.pzgl}'`;
                             query.sql(`select p.*,w.SBDKZ sbdkz,w.STPRS_1 gccb,i.listprice as biaozhunjiage,ifnull(pro.wgplx,pro.sblx)  as prosblx from pzgl p  left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm not like '900000000%' left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ="0" and w.werks='${werks}' left join pricebookitem i on i.productid = pro.id  where ${tj}`).table("pzgl").key("pzgl"+i);
                         }else{
-                            // if(item.wlmc&&item.wlbm){
+
                                 if(item.wlbm){  
-                                // query.sql("select count(*) as total from product where is_deleted=0 "+
-                                //     `and werks=${werks} and name='${item.wlmc}' and cpdm='${item.wlbm}'`)
-                                //     .table("product").key("cp"+i);
+
                                 query.sql("select p.*,w.SBDKZ sbdkz,w.STPRS_1 gccb,item.listprice as biaozhunjiage,case gcsyfl when '1' then '外购品' else  ifnull(p.wgplx,p.sblx) end as prosblx from product p left join wlgc w on w.wlmc = p.id left join pricebookitem item on item.productid = p.id "+
                                     `where p.is_deleted=0 and ((p.sblx ='自产品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and w.werks=${werks}) or `+
-                                    `(p.sblx ='外购品' and p.wgplx ='外购品'  and w.STPRS_1!=0 and w.werks=${werks}) or (p.sblx ='外购品' and p.wgplx !='外购品' and item.listprice!=0 and`+
+                                    `(p.sblx ='外购品' and (p.wgplx ='外购品' or p.wgplx ='ODM/OEM')  and w.STPRS_1!=0 and w.werks=${werks}) or (p.sblx ='外购品' and p.wgplx !='外购品' and item.listprice!=0 and`+
                                     `(p.syxhbm is null or p.syxhbm='') and w.werks=${werks}) or (p.gcsyfl = '1'  and w.STPRS_1!=0 and w.werks=${werks} )  or (P.cpdm like 'D%') )  and cpdm='${item.wlbm}'`
                                     )
                                     .table("product").key("cp"+i);
@@ -2459,10 +2519,7 @@
                     for(let i=0;i<data.list.length;i++){
                         let item=data.list[i];
                         
-                        // this.$set(item, bgjg, {type:"配置管理",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcb,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]});
-                        // if(query.result["cp"+i]&&query.result["cp"+i].one.total==0){
-                        //     excel.errors.push(`第${i+2}行物料不存在。`);
-                        // }
+
                         if(query.result["cp"+i]&&(query.result["cp"+i].one.id =="" || query.result["cp"+i].one.id == undefined || query.result["cp"+i].one.id == null )){
                             excel.errors.push(`第${i+2}行物料不存在。`);
                         }
@@ -2486,7 +2543,7 @@
                             item.wlmc =query.result["cp"+i].one.name;
                             this.$set(item, "isPzgl", true);
                             this.$set(item, "bgjg", {type:"新增物料",bzjg:query.result["cp"+i].one.gccb,cglx:query.result["cp"+i].one.prosblx,sj:query.result["cp"+i].one.biaozhunjiage});
-                            this.$set(item, "pzglData", {wlsx:"项目物料",name:query.result["cp"+i].one.name,cglx:query.result["cp"+i].one.prosblx,
+                            this.$set(item, "pzglData", {wlsx:"项目物料",name:query.result["cp"+i].one.name,cglx:query.result["cp"+i].one.prosblx,matkl:query.result["cp"+i].one.matkk,
                             wlbh:query.result["cp"+i].one.cpdm,dw:query.result["cp"+i].one.vrkme,
                             jhjhsj:query.result["cp"+i].one.cgzq,gg:query.result["cp"+i].one.groes,shsj:query.result["cp"+i].one.webaz
                             });
@@ -2506,7 +2563,7 @@
                         data.percent.value=99;
                         data.percent.text="数据验证不通过，请修改后再导入";
                     }
-                };
+                };3
                 let warn=(msg)=>{
                     excel.errors.push(msg);
                 };
@@ -2515,9 +2572,9 @@
             downTemp(){
                 let xmid=this.bgcx.xmxx.xmbh;
                 let query=fco.open2.query;
-                let columns=this.bgcx.bgwl.copy.wlmc.fields.join();
-                columns=columns.replaceAll("@"," as ");
-                query.sql(`select id ,sl,name,wlbh from pzgl where xmxx='${xmid}' and (spzt<>'审批中' or spzt is null) and is_deleted=0 and wlsx='项目物料' and sl <> 0 `)
+                // let columns=this.bgcx.bgwl.copy.wlmc.fields.join();
+                // columns=columns.replaceAll("@"," as ");
+                query.sql(`select id ,sl,name,wlbh from pzgl where xmxx='${xmid}' and (spzt<>'审批中' or spzt is null) and is_deleted=0 and wlsx='项目物料' and sl <> 0 and (kzear !='X' or kzear is  null) `)
                     .table("pzgl").key("pzgl").reset();
                 query.execute();
                 let list=query.result.pzgl.list;
@@ -2581,54 +2638,7 @@
                 }
             },
             calcBgjg(){
-                /*let calcBgwl=(bgjg,price)=>{
-                    this.console.log("calcBgjg.calcBgwl",JSON.stringify(bgjg),price.value);
-                    let type=bgjg.type;
-                    let cglx=bgjg.cglx;
-                    if(type=="新增物料"){
-                        if(cglx){
-                            let bzjg=bgjg.bzjg||0;
-                            if(cglx=="自产品"){
-                                //判断采购类型（cglx）,自制生产：标准价*60%
-                                price.value+=bzjg*0.6
-                            }else if(cglx=="外购品"){
-                                //外部采购：取标准价
-                                price.value+=bzjg*1;
-                            }
-                        }
-                    }else if(type=="配置管理"){
-                        if(cglx){
-                            let bzjg=bgjg.bzjg||0;
-                            if(cglx=="自产品"){
-                                let val=bzjg*0.6
-                                if(bgjg.sj){
-                                    //判断采购类型（cglx）,自制生产：有售价
-                                    if(bgjg.sj<val){
-                                        //如果售价<标准价*60% 就用标准价*60%
-                                        price.value+=val;
-                                    }
-                                    if(bgjg.sj>bzjg){
-                                        //如果售价>标准价用售价
-                                        price.value+=bgjg.sj*1;
-                                    }
-                                }else{
-                                    //没有售价，用标准价*60%
-                                    price.value+=val;
-                                }
-                            }else if(cglx=="外购品"){
-                                //外部采购：取售价，没有售价，取标准价
-                                if(bgjg.sj){
-                                    price.value+=bgjg.sj*1;
-                                }else{
-                                    price.value+=bzjg*1;
-                                }
-                            }
-                        }
-                    }else if(type=="分包"){
-                        let je=bgjg.je||0;
-                        price.value+=je*1;
-                    }
-                };*/
+
                 let price= {value:0};
                 let bgwl=this.bgcx.bgwl.data;
                 let wgpzj = 0;
@@ -2642,17 +2652,35 @@
                         let wlbm9005=wl.wlbm;
                         let sj=wl.bgjg.sj||0;
                         let bzjg=wl.bgjg.bzjg||0;
-                        let wlzcb=wl.bgjg.wlzcb||0;
+                        let wlzcb=wl.wlzcb||0;
                         let wlsx=wl.wlsx;
+                        let matkl=wl.matkl;
 
-                        if(cglx != "外购品")
+                        if(cglx != "外购品" && cglx != "ODM/OEM" )
                         {
                             cglx = "自产品";
+
+                        }else{
+                            cglx = "外购品";
+
                         }
-                        if(wlbm9005=="3200020269" || wlbm9005 ==  "3200022191" || wlbm9005 ==  "3200011843")
+                        
+                        if( wlbm9005=="3200020269" || wlbm9005 ==  "3200022191" || wlbm9005 ==  "3200011843")
 			            {
 			                cglx = "外购品";
 			                
+			            }
+			            
+			            if(this.istxysj(wlbm9005,matkl) && wl.ysj !=null && wl.ysj !=undefined  && wl.ysj !=""  && wl.ysj !="0.0" && wl.ysj !="0" && wl.ysj !="0.00" ){
+                            bzjg=wl.ysj/1.13;
+                            wl.bgjg.bzjg=wl.ysj/1.13;
+                        }
+
+                        if(wlbm9005=="3200058064")
+			            {
+			                cglx = "自产品";
+			                sj = 2500;
+                            wl.bgjg.sj= 2500; 
 			            }
 
                         if("项目物料"==wlsx){
@@ -2676,7 +2704,13 @@
 			            }   
 			            if("分包"==wlsx){
 			                let je=wl.bgjg.je||0;
-                            wgpzj = wgpzj + 1 * je  * 1;
+                            if(wgpzj.bgsl==0){
+                                let fbbgje=wl.fbbgje||0;
+                                wgpzj = wgpzj +Number(fbbgje);
+                            }else{
+                                wgpzj = wgpzj + bgsl * je  * 1;
+                            }
+                            
 			                
 			            } 
 
@@ -2691,9 +2725,11 @@
                       this.console.log("calcBgjg.calcBgwl",JSON.stringify(wl.bgjg),price.value);
                       let type=wl.bgjg.type;
                       let cglx=wl.bgjg.cglx||"外购品";
-                      if(cglx != "外购品")
+                      if(cglx != "外购品"&& cglx != "ODM/OEM")
                       {
                           cglx = "自产品";
+                      }else{
+                          cglx = "外购品"
                       }
                       
                       let bgsl=wl.bgsl;
@@ -2704,7 +2740,7 @@
                       if(type=="新增物料"){
                         if(cglx){
                           let bzjg=wl.bgjg.bzjg||0;
-                          
+                          let wlzcb=wl.wlzcb||0;
                         if(wlbm9005=="3200020269" || wlbm9005 ==  "3200022191" || wlbm9005 ==  "3200011843")
 			            {
 			                cglx = "外购品";
@@ -2757,11 +2793,15 @@
                             price.value+=sj*cpxzcpzk*bgsl/100
 
                             console.log("自产品="+wlbm9005, sj*cpxzcpzk*bgsl/100);
-                          }else if(cglx=="外购品"){
+                          }else if(cglx=="外购品" && wlbm9005!="9000000005" && wlbm9005!="9000000006"){
                             //外部采购：取标准价
                             price.value+=bzjg*bgsl;
                             console.log("外购品="+wlbm9005, bzjg*bgsl);
-                          }else if(type=="分包"){
+                          }else if(wlbm9005=="9000000005" || wlbm9005=="9000000006" ){
+                            //外部采购：取标准价
+                            price.value+=wlzcb*bgsl;
+                          }
+                          else if(type=="分包"){
                                 let je=wl.bgjg.je||0;
                                 price.value+=je*1;
                             }  
@@ -2769,30 +2809,7 @@
                       }else if(type=="配置管理"){
                         if(cglx){
                           let bzjg=wl.bgjg.bzjg||0;
-                        //   if(cglx=="自产品"){
-                        //     let val=bzjg*0.6
-                        //     if(wl.bgjg.sj){
-                        //       //判断采购类型（cglx）,自制生产：有售价
-                        //       if(wl.bgjg.sj<val){
-                        //         //如果售价<标准价*60% 就用标准价*60%
-                        //         price.value+=val;
-                        //       }
-                        //       if(wl.bgjg.sj>bzjg){
-                        //         //如果售价>标准价用售价
-                        //         price.value+=wl.bgjg.sj*1;
-                        //       }
-                        //     }else{
-                        //       //没有售价，用标准价*60%
-                        //       price.value+=val;
-                        //     }
-                        //   }else if(cglx=="外购品"){
-                        //     //外部采购：取售价，没有售价，取标准价
-                        //     if(wl.bgjg.sj){
-                        //       price.value+=wl.bgjg.sj*1;
-                        //     }else{
-                        //       price.value+=bzjg*1;
-                        //     }
-                        //   }
+                        
                         let wlzcb=wl.bgjg.wlzcb||0;
                         if(wlbm9005=="3200020269" || wlbm9005 ==  "3200022191" || wlbm9005 ==  "3200011843")
 			            {
@@ -2801,7 +2818,6 @@
 			            }
 
                         if(cglx=="自产品"){
-                            //判断采购类型（cglx）,自制生产：标准价*60%
                             if(sj==0)
                             {
                                 sj=wl.bgjg.bzjg||0;
@@ -2858,7 +2874,19 @@
                         }
                       }else if(type=="分包"){
                         let je=wl.bgjg.je||0;
-                        price.value+=je*bgsl;
+                        
+
+                            if(bgsl==0 || bgsl=="0" ){
+                                let fbbgje=wl.fbbgje||0;
+
+                                price.value+=Number(fbbgje);
+
+                            }else{
+
+                                price.value+=je*bgsl;
+
+                            }
+
                       }
                     }
                 }
@@ -3044,6 +3072,12 @@
                                 return ;
                         }
 
+                        if(wlsl==0 && this.istxysj( wl.wlbm,wl.matkl) && (wl.ysj ==undefined || wl.ysj<0.01 || wl.ysj =="")){
+                              this.isButtonDisabled = false;
+                                this.warnMsg("第"+hang+"行，必须正确填写预算价。");
+                                return ;
+                        }
+
                         let wlwlsx = wl.bgjg.type||"";
                         if(wlwlsx =='分包')
                         {
@@ -3053,12 +3087,59 @@
                                 this.warnMsg("第"+hang+"行，分包变更后数量不允许小于0。");
                                 return ;
                             }
-                            if(wlsl >0 && wlbghsl > 0)
+                            if(wlsl >0 && wlbghsl > 1)
                             {
                                 this.isButtonDisabled = false;
                                 this.warnMsg("第"+hang+"行，分包变更后数量不允许大于0。");
                                 return ;
                             }
+                            let fbbgje = wl.fbbgje||0;
+                            if(wlsl >0 && wlbghsl == 1 && fbbgje==0)
+                            {
+                                this.isButtonDisabled = false;
+                                this.warnMsg("第"+hang+"行，分包变更数量为0时，必须填写分包变更金额。");
+                                return ;
+                            }
+                            let rksl = wl.rksl||0;
+                            if(wlsl >0 && wlbghsl == 1 )
+                            {
+                                let fbjg = wl.bgjg.je||0;
+                                let yrkje = Number(fbjg)*Number(rksl);
+                                let bghje = Number(fbjg)+Number(fbbgje);
+                                if(yrkje>bghje){
+                                    this.warnMsg("第"+hang+"行，分包变更后金额("+bghje+")，必须大于已入库金额("+yrkje+")。");
+                                    this.isButtonDisabled = false;
+                                    return ;
+                                }
+                                
+                            }
+
+                            if(wlsl >0 && wlbghsl == 0 )
+                            {
+                                if(rksl>0){
+                                    this.warnMsg("第"+hang+"行，已生成采购订单并办理部分入库数据，不允许直接变更删除。");
+                                    this.isButtonDisabled = false;
+                                    return ;
+                                }
+                                
+                            }
+
+                            // if(wlsl >0 && wlbghsl == 0 )
+                            // {
+                                
+                            //     this.warnMsg("第"+hang+"行，已生成采购订单，不允许直接变更删除。");
+                            //     this.isButtonDisabled = false;
+                            //     return ;
+                                
+                                
+                            // }
+
+                        }
+
+                        if(wlwlsx !=='分包' && wlsl==wlbghsl){
+                            this.isButtonDisabled = false;
+                            this.warnMsg("第"+hang+"行，变更数量未能为0。");
+                            return ;
                         }
                         
                         
@@ -3120,15 +3201,17 @@
                 }
             },
             cpxOptions(row){
-              console.log(row)
-              let xmid=this.bgcx.detailId;
-              let cpxList = fco.open().select().from("xmcpx").sql(`select * from xmcpx where xm = '${xmid}' and htbh = '${row.htbh}' and is_deleted = 0`);
-              let cpxOptions = [];
-              for(let i in cpxList){
-                console.log(cpxList[i].name)
-                cpxOptions.push(cpxList[i].name)
+              if(row.htbh){
+                    let xmid=this.bgcx.detailId;
+                let cpxList = fco.open().select().from("xmcpx").sql(`select * from xmcpx where xm = '${xmid}' and htbh = '${row.htbh}' and is_deleted = 0`);
+                let cpxOptions = [];
+                for(let i in cpxList){
+                    console.log(cpxList[i].name)
+                    cpxOptions.push(cpxList[i].name)
+                }
+                return cpxOptions;
               }
-              return cpxOptions;
+              
             },
             formatMsg(msg){
                 let str="";
@@ -3178,6 +3261,19 @@
                     type: 'error',
                     offset: 50
                 });
+            },
+            istxysj(wlbh,matkl) {
+              let sftxysj = false;
+              let ysjwlh ="1200498581,1200626834,1200626835,1200585128,1200212364,1200212363,2140900320,1200489529,1200608130,1200608131,1200329054,1200608132,1200603206,1200608133,1200603195,1200603213,1200450550,1200603214,1200366736,1200374726,1200367825,1200367824,141000195,2141000502,1200081905,1200409981,2141000523,2141000525,2140900252,2140900253,1200071002,1200098646,2141000232,2141000289,1200286538,2141000343,1200286539,2141000310,2141000312,1200071959,1200070693,2141200759,2141200199,1200071618,1200120654,2030100316,2030100318,1200071958,2141200175,2141200090,2141200046,1200368323,1200155304,1200071534,2141000266,2141000501,1200081906,1200337709,2141000316,1200071744,1200071745,1200144755,1200080541,2141200695,2141200792,2141200197,1200341448,1200155301,1200216142,1200155300,1200144756,1200114007,2141200801,1200335788,1200144753,1200144754,1200364963,1200147056,1200070694,1200412975,1200393022,2141000197,1200409985,1200252922,1200412842,1200407533,1200084793,2141000311,1200360623,1200244146,1200244149,1200363087,1200337710,1200330126,2141000500,2030100315,2141000635,2141000282,1200070674,1200337712,1200245899,1200080551,1200114006,1200070695,1200071187,2141200814,1200144757,1200144758,1200318027,1200316836,1200335197,2141000524,1200119528,1200116186,1200117065,1200287004,1200486417,1200529863,1200551862,1200553611,1200071548,1200071549,1200336612,2141000007,2141000380,1200061725,1200128251,1200155302,2141200041,2141200707,1200059888,2141000445,2141200127,1200155299,1200175052,1200175227,1200175228,1200180331,2141000235,2141000236,2080400072,2080400092,2141000564,1200097975,1200053968,1200060526,2141000605,2141000563,2141000234,2141200700,1200084658,1200196518,1200317409,1200084195,1200227789,2141000322,1200053971,2141000476,1200338086,1200135492,2141200745,2141000528,2141000470,1200073159,2141000541,2141200040,1200363089,1200219946,1200162317,1200365888,2141200705,2141000561,1200310132,2141200702,2141000173,2141200703,1200316908,1200418098,1200423571,2141200799,2141000368,2141000682,1200344727,1200344728,1200344808,1200345681,1200345978,1200345984,1200346664,1200348996,1200309042,1200363088,1200424488,1200423485,1200402849,2141000351,2141000540,2140900228,2141200699,2141000026,2141200698,1200335269,2141000538,1200338312,1200336495,2141000474,1200073160,1200053633,2141000309,1200332599,1200053965,1200317851,1200059900,2141200128,1200175050,1200319856,1200072413,1200129978,1200175264,1200195804,1200435409,1200436049,1200463776,1200468890,1200479396,1200479397,1200492282,1200509560,1200510774,1200510978,1200512613,1200517004,1200534702,1200539844,1200551944,1200571753,1200571754,1200574230,2140900104,1200226258,2141000505,2141000552,2141000555,2141000688,1200084019,2141000506,2141200091,2141000699,1200109111,2141000640,2141000668,1200127557,1200223495,1200226257,2140900054,1200183397,1200278559,1200365241,2141000639,1200381191,2141000674,2141000697,2141000698,1200227800,2141200827,1200103500,1200342535,1200183483,2141200828,1200191194,2141000700,2140900058,1200183398,2141200829,1200112643,2141200101,1200289863,1200059237,1200064439,2140900046,1200369618,1200372913,1200065005,1200089082,2140900267,1200315058,1200405315,2140900108,2141000551,1200227802,2141200078,2141000669,2140900324,1200153286,1200414652,1200418114,1200095925,1200212366,1200114087,1200064447,1200344425,1200344426,1200089643,1200078446,1200070442,1200344424,1200063745,2141000554,1200064446,1200078310,1200312468,1200079736,1200357457,1200153285,2141000111,2141200754,1200060736,2140900278,2141000145,1200080552,1200080553,1200156301,1200227217,1200282542,1200295501,1200373163,1200428806,1200437353,1200447352,1200447353,1200447354,1200447355,1200453277,1200457469,1200489526,1200504446,1200510991,1200519878,1200519879,1200519880,1200528030,1200528234,1200531583,1200539331,1200539849,1200545686,1200545687,1200549481,1200551945,1200551946,1200551947,1200551948,1200551949,1200552100,1200552560,1200552744,1200553264,1200553973,1200562053,1200563932,1200563933,1200564303,1200564676,1200569285,1200571705,1200125560,1200421500,1200146575,1200174339,1200174340,1200174341,1200327540,1200341072,1200127052,1200127053,1200146674,1200381080,1200381081,1200381082,1200381163,1200381164,1200150076,1200192633,1200231528,1200226612,1200238466,1200238467,1200238468,1200308778,1200226611,1200239738,1200414530,1200201484,1200414536,1200388636,1200390430,1200310024,1200309726,1200281679,1200414535,1200422947,1200364892,1200364893,1200365945,1200158842,1200226100,1200308777,1200309858,1200317704,1200318140,1200427633,1200427634,1200427635,1200427636,1200437593,1200468703,1200497428,1200497429,1200497430,1200498409,1200498410,1200521966,1200536601,1200563931,1200564434,1200567864,1200567865,1200567866,1200567867,1200567868,1200567881,1200569561,2141000659,2141000662,2141000658,2141000661,2141000660,1200324722,1200066868,1200066870,1200077878,2141000198,2141000199,1200071616,1200071617,2140900259,2141000621,1200363104,1200363145,1200363103,1200360624,1200416477,1200416478,1200416479,1200416480,2140900097,2140900296,2141000691,1200117423,1200139951,2141000320,1200425493,1200425494,1200425495,1200425496,1200342724,1200256118,1200066869,1200308208,1200308209,1200071133,1200126736,1200311671,1200311672,1200190072,1200190073,2140900330,1200327159,2141200104,2141200105,1200311670,2140900261,2141000255,1200324723,1200324724,1200126748,1200200236,1200228748,1200306591,1200432459,1200486225,1200500758,1200502469,1200502470,1200511066,1200520018,1200544479,1200544480,1200544481,1200546803,1200554717,1200561541,1200327421,1200125252,1200211014,1200211015,1200268368,1200323113,2140900134,1200199664,1200211013,1200135812,1200138631,1200147149,1200230311,1200266434,2141000683,1200220016,1200093809,1200209347,1200147100,1200243434,1200093872,2141000499,1200322104,1200199665,1200306174,1200306175,1200357750,1200218235,1200093810,1200200222,1200281803,1200354258,1200368324,1200277711,1200216898,1200276839,2141000279,1200200174,1200209348,1200379574,2141000185,1200379577,1200183505,2141000647,1200409855,1200405488,1200405489,1200183506,1200381165,2180201422,1200123437,1200209324,2141000625,1200352782,1200394514,1200392822,1200357745,1200282133,2141000575,1200359659,1200409869,1200412489,2140900274,1200218237,1200236710,1200419809,1200419810,1200420688,1200418113,1200176652,1200423365,1200423366,1200422945,1200421488,1200352653,1200078300,1200365947,1200289577,1200282917,1200278387,1200354259,1200342607,1200342696,2141000230,1200352412,1200096986,1200354257,1200357751,1200125251,1200164676,1200323489,1200138905,2141000705,1200282545,1200312879,1200312880,1200365085,1200365510,1200365511,1200365920,1200322025,1200330439,2141000645,1200330742,1200317529,1200317598,1200087892,1200329625,1200329626,1200125068,1200322062,1200332610,1200063415,1200084681,1200097092,1200113793,1200113794,1200116072,1200228613,1200243811,1200268367,1200281894,1200308531,1200431236,1200434904,1200439187,1200443978,1200448662,1200455474,1200456160,1200456161,1200456162,1200456163,1200456783,1200456785,1200463693,1200481952,1200483190,1200492301,1200492449,1200506587,1200506588,1200512564,1200512565,1200512566,1200525712,1200525713,1200525714,1200539406,1200539407,1200557142,1200557144,1200557715,1200563027,1200563028,1200563039,1200564827,1200567887,1200567888,1200567889,1200602826,1200441163,1200366520,1200351978,1080100040,1080100536,1200315935";
+              if(wlbh !="" && ysjwlh.indexOf(wlbh)>-1){
+                  sftxysj =true
+              }
+
+              if(matkl=='10410'){
+                  sftxysj =true
+              }
+
+                return sftxysj;
             }
             //自定义方法结束
         }
