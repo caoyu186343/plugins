@@ -199,7 +199,7 @@ export default {
   props: {
     elePropObj: {
       type: Object,
-      default: () => ({ username: "sandbox.dev@hollysys.com", password: "Admin2023!" }),
+      default: () => ({ username: "lijun1@cloudcc.com", password: "cloudcc2022" }),
       // default: () => ({ username: "sandbox.dev@hollysys.com", password: "Admin2023!" }),
     },
     eleEventObj: {
@@ -301,8 +301,8 @@ export default {
         defaultValue: "Button",
         type: "primary",
         fontSize: 16,
-        username: "sandbox.dev@hollysys.com",
-        password: "Admin2023!",
+        username: "lijun1@cloudcc.com",
+        password: "cloudcc2022",
         functionContent: `function test(conext,value) {
             let requestParams = {
               className: "TestUpdate", // 类名 string
@@ -659,7 +659,7 @@ export default {
       this.hklsList = rkjtcs;
       this.totalSkje = currency(rkjtcs.reduce((sum, e) => sum + Number(e.skje || 0), 0), { precision: 2, symbol: '', separator: ',' }).format();
 
-      let xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
+      let xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.sapshzt is null or (d.sapshzt  != 'E0001' and d.sapshzt  != 'E0002')) and  (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
       this.xmxxList = xmxxs;
       // let userId = fus.getUserId();
       // this.userId = userId;
@@ -690,9 +690,9 @@ export default {
       if (this.isEmpty(this.dqlsh.lshid)) {
         let xmxxs;
         if (this.isEmpty(this.search.ht)) {
-          xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
+          xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.sapshzt is null or (d.sapshzt  != 'E0001' and d.sapshzt  != 'E0002')) and (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
         } else {
-          xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and (d.hth like '%${this.search.ht}%') and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
+          xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.sapshzt is null or (d.sapshzt  != 'E0001' and d.sapshzt  != 'E0002')) and  (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and (d.hth like '%${this.search.ht}%') and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
         }
         this.xmxxList = xmxxs;
       } else {
@@ -703,7 +703,7 @@ export default {
           });
           return;
         }
-        let xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.jfbm ='${this.dqlsh.fkdwbm}' and (d.hth like '%${this.search.ht}%') and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
+        let xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.sapshzt is null or (d.sapshzt  != 'E0001' and d.sapshzt  != 'E0002')) and  (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.jfbm ='${this.dqlsh.fkdwbm}' and (d.hth like '%${this.search.ht}%') and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
         this.xmxxList = xmxxs;
       }
       //将里程碑信息和认款信息置空
@@ -755,7 +755,7 @@ export default {
             this.dqlsh.fkdwbm = "";
             this.dqlsh.name = "";
             this.skxxList = [];
-            xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
+            xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.sapshzt is null or (d.sapshzt  != 'E0001' and d.sapshzt  != 'E0002')) and  (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
             this.xmxxList = xmxxs;
           } else {
             if (this.isEmpty(row.fkdwbm)) {
@@ -774,7 +774,7 @@ export default {
               // this.skxxList[0].bcrkje = JSON.parse(JSON.stringify(row.wrkje));
               let jfbh = row.fkdwbm;
               // 公司代码在这加
-              xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.jfbm ='${jfbh}' and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
+              xmxxs = fcs.cqlQuery("ddrkxx", `select * from ddrkxx d where (d.sapshzt is null or (d.sapshzt  != 'E0001' and d.sapshzt  != 'E0002')) and (d.dqwfk is null or CAST(d.hte AS DECIMAL(50,2)) <> CAST(d.dqyfk AS DECIMAL(50,2))) and d.jfbm ='${jfbh}' and d.is_deleted = '0' and d.gsdm in (select z.gsdm  from rkqxpzb z where z.is_deleted = 0 and z.ry = '${this.userId}' and z.lx = '认款') order by d.gsdm asc , REGEXP_REPLACE(d.hth, '[^0-9]', '') desc LIMIT 600`);
               this.xmxxList = xmxxs;
             }
           }

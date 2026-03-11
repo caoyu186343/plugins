@@ -2,105 +2,168 @@
   <div class="bgcx" v-loading="bgcx.loading">
     <el-row>
       <el-col>
+        <!-- 四个页签 -->
         <el-tabs v-model="bgcx.tab">
+          <!-- 基本信息页签 -->
           <el-tab-pane label="基本信息" name="base" class="dataBox">
-            <data-edit
-              :items="bgcx.base.items"
-              :length="bgcx.base.length"
-              :span="bgcx.base.span"
-              :data="bgcx.base.data"
-              :upload="getUploadParams"
-              @download="downloadFile"
-              :list-file="listFile"
-            ></data-edit>
+            <data-edit :items="bgcx.base.items" :length="bgcx.base.length" :span="bgcx.base.span" :data="bgcx.base.data"
+              :upload="getUploadParams" @download="downloadFile" :list-file="listFile"></data-edit>
           </el-tab-pane>
-          <el-tab-pane
-            v-for="(name, index) in bgcx.listTabs"
-            :key="index"
-            :label="bgcx[name].label"
-            :name="name"
-            class="dataBox"
-          >
+          <!-- 后面三个页签动态生成 -->
+          <el-tab-pane v-for="(name, index) in bgcx.listTabs" :key="index" :label="bgcx[name].label" :name="name"
+            class="dataBox">
             <el-row>
               <el-col>
-                <el-table
-                  :data="bgcx[name].data"
-                  :size="bgcx.size.table"
-                  height="300px"
-                  border
-                  stripe
-                >
-                  <el-table-column
-                    v-for="(header, index) in bgcx[name].header"
-                    :key="index"
-                    :width="header.width"
-                  >
+                <!-- 页签中的表格 -->
+                <el-table :data="bgcx[name].data" :size="bgcx.size.table" height="300px" border stripe>
+                  <!-- 操作按钮列 -->
+                  <el-table-column width="80">
                     <template slot="header">
                       <div class="center">
-                        {{ header.label }}
+                        操作
+                        <i class="el-icon-circle-plus addBtn" @click="addBgmx(name);" :title="bgcx[name].button"></i>
                       </div>
                     </template>
                     <template slot-scope="scope">
-                      <el-input
-                        v-model="scope.row[header.field]"
-                        :size="bgcx.size.input"
-                        :disabled="isDisabled(header, scope.row)"
-                        :readonly="isDisabled(header, scope.row)"
-                        :type="inputType(header, scope.row)"
-                        :clearable="header.type != 'number'"
-                        @input="dataInput(scope.row, name, header)"
-                      ></el-input>
+                      <div class="center">
+                        <el-link :underline="false" type="primary" @click="removeBgmx(scope.$index, name);">删除</el-link>
+                      </div>
+                    </template>
+                  </el-table-column>
+                  <!-- 动态生成每一列 -->
+                  <el-table-column v-for="(header, index) in bgcx[name].header" :key="index" :width="header.width">
+                    <!-- 表头名称 -->
+                    <template slot="header">
+                      <div class="center">
+                        <!-- 必填项打上星号 -->
+                        <span v-if="header.required" class="star">*</span>
+                        {{ header.label }}
+                      </div>
+                    </template>
+                    <!-- 明细行 -->
+                    <template slot-scope="scope">
+                      <!-- 判断当前字段的类型是不是select并且字段名【不是】产品线 -->
+                      <el-select v-if="isSelect(header) && header.field != 'cpx'" v-model="scope.row[header.field]"
+                        size="small">
+                        <el-option v-for="(item, index) in header.options" :key="index" :label="item"
+                          :value="item"></el-option>
+                      </el-select>
+                      <!-- 判断当前字段的类型是不是select并且字段名【是】产品线 -->
+                      <el-select v-else-if="isSelect(header) && header.field == 'cpx'" v-model="scope.row[header.field]"
+                        size="small" @change="calcBgjg()">
+                        <el-option v-for="(item, index) in cpxOptions(scope.row)" :key="index" :label="item"
+                          :value="item"></el-option>
+                      </el-select>
+                      <!-- 自动补全 -->
+                      <el-autocomplete v-else-if="isSearch(header, scope.row)" v-model="scope.row[header.field]"
+                        :size="bgcx.size.input" :fetch-suggestions="((q, c) => querySearch(q, c, name, header))"
+                        :placeholder="header.placeholder"
+                        @select="((item) => searchSelect(item, scope.$index, name, header))" popper-class="searchList"
+                        @blur="dataBlur(scope.row, name, header);">
+                        <i slot="suffix" class="el-icon-search" style="margin-top:10px;cursor:pointer;"
+                          @click="showSearch(scope.$index, name, header);"></i>
+                        <template slot-scope="{ item }">
+                          <div>{{ item.option.text }}</div>
+                        </template>
+                      </el-autocomplete>
+                      <el-input v-else v-model="scope.row[header.field]" :size="bgcx.size.input"
+                        :disabled="isDisabled(header, scope.row)" :readonly="isDisabled(header, scope.row)"
+                        :type="inputType(header, scope.row)" :clearable="header.type != 'number'"
+                        @input="dataInput(scope.row, name, header);"></el-input>
                     </template>
                   </el-table-column>
                 </el-table>
               </el-col>
             </el-row>
+            <!-- 下面的一行按钮 -->
+            <el-row>
+              <el-col :span="18" class="mxBtns">
+                <!-- 增加明细行按钮 -->
+                <el-button type="primary" :size="bgcx.size.button" @click="addBgmx(name);" :loading="bgcx.loading"
+                  icon="el-icon-circle-plus-outline">{{ bgcx[name].button }}</el-button>
+                <!-- 新增物料库物料 -->
+                <el-button type="success" @click="addXmwl" :size="bgcx.size.button" :loading="bgcx.loading"
+                  icon="el-icon-document-add" v-if="showBtn(name)">新增物料库物料</el-button>
+                <!-- 新增分包按钮 -->
+                <el-button type="warning" @click="addFb" :size="bgcx.size.button" :loading="bgcx.loading"
+                  icon="el-icon-folder-add" v-if="showBtn(name)">新增分包</el-button>
+                <!-- 导入物料按钮 -->
+                <el-button type="primary" @click="showImp" :size="bgcx.size.button" :loading="bgcx.loading"
+                  icon="el-icon-document">导入物料</el-button>
+              </el-col>
+            </el-row>
           </el-tab-pane>
         </el-tabs>
       </el-col>
+      <!-- 最下面的 -->
       <el-col class="btnsBox">
-        <el-link :underline="false" style="padding: 0 1em">
+        <el-link :underline="false" style="padding:0 1em;">
           变更结果：{{ bgcx.bgjg }}
         </el-link>
-        <el-button
-          :size="bgcx.size.button"
-          style="margin: 1em"
-          @click="doCancel"
-          >取消</el-button
-        >
-        <el-button
-          type="primary"
-          :size="bgcx.size.button"
-          :loading="bgcx.loading"
-          style="margin: 1em"
-          icon="el-icon-s-check"
-          @click="doApproval"
-          :disabled="isButtonDisabled"
-          >提交审批</el-button
-        >
+        <el-button :size="bgcx.size.button" style="margin: 1em;" @click="doCancel">取消</el-button>
+        <el-button type="primary" :size="bgcx.size.button" :loading="bgcx.loading" style="margin: 1em;"
+          icon="el-icon-s-check" @click="doApproval" :disabled="isButtonDisabled">提交审批</el-button>
       </el-col>
     </el-row>
-    <select-dialog
-      :show="bgcx.select.show"
-      :title="bgcx.select.title"
-      :search="loadSelect"
-      :header="bgcx.select.header"
-      :single="bgcx.select.single"
-      @confirm="setSelect"
-      @close="closeSelect"
-    >
+    <!-- 新增物料库物料窗口 -->
+    <select-dialog :show="bgcx.select.show" :title="bgcx.select.title" :search="loadSelect" :header="bgcx.select.header"
+      :single="bgcx.select.single" @confirm="setSelect" @close="closeSelect">
     </select-dialog>
-
-    <slot :data="bgcx"></slot>
+    <!-- 新增分包窗口 -->
+    <el-dialog v-loading="bgcx.fb.loading" :title="bgcx.fb.label" :visible.sync="bgcx.fb.show" width="60vw" top="5vh"
+      :close-on-click-modal="false" :modal="true" append-to-body>
+      <div style="width:98%;margin: auto;">
+        <data-edit name="fb" :items="bgcx.fb.items" :length="bgcx.fb.length" :span="bgcx.fb.span" :data="bgcx.fb.data"
+          :upload="getUploadParams" @download="downloadFile" @data-change="dataChange"
+          :list-file="listFile"></data-edit>
+      </div>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="bgcx.fb.show = false" :size="bgcx.size.button">取消</el-button>
+        <el-button type="primary" @click="createFb" :size="bgcx.size.button">新增</el-button>
+      </span>
+    </el-dialog>
+    <!-- 导入物料窗口 -->
+    <el-dialog title="导入物料" :visible.sync="bgcx.bgwl.excel.show" width="60vw" top="10vh" :close-on-click-modal="false"
+      :modal="true" append-to-body>
+      <el-row>
+        <el-col>
+          <el-upload :auto-upload="false" accept=".xls,.xlsx" :on-change="readExcel" :show-file-list="false" action="#">
+            <el-button type="primary" :size="bgcx.size.button" @click="downTemp"
+              style="margin-left:2em;">下载模板</el-button>
+            <template slot="trigger">
+              <el-button type="success" :size="bgcx.size.button">
+                选择Excel文件
+              </el-button>
+            </template>
+          </el-upload>
+        </el-col>
+        <el-col>
+          <el-progress style="width:100%;" :percentage="bgcx.bgwl.excel.data.percent.value"></el-progress>
+          {{ bgcx.bgwl.excel.data.percent.text }}
+        </el-col>
+        <el-col style="height: 30vh;overflow: auto;">
+          <ol>
+            <li v-for="(error, index) in bgcx.bgwl.excel.errors" :key="index">
+              <el-link :underline="false" type="danger">{{ error }}</el-link>
+            </li>
+          </ol>
+        </el-col>
+      </el-row>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="bgcx.bgwl.excel.show = false" :size="bgcx.size.button">取消</el-button>
+        <el-button type="primary" @click="impBgwl" :size="bgcx.size.button">确定</el-button>
+      </span>
+    </el-dialog>
+    <!-- <slot :data="bgcx">{{ bgcx.bgwl.data }}</slot> -->
   </div>
 </template>
-  
-  <script>
+
+<script>
 import axios from "../../utils/http";
 import { fccopen as fco } from "../../utils/fccopen";
 import { fengerUtils as fus } from "../../utils/fengerUtils";
-import dataEdit from "../../common/dataEdit.vue";
-import selectDialog from "../../common/selectDialog.vue";
+import dataEdit from "../../utils/common/dataEdit.vue";
+import selectDialog from "../../utils/common/selectDialog.vue";
 
 export default {
   name: "bgcx",
@@ -140,13 +203,17 @@ export default {
   },
   data() {
     return {
+      //删除ID列表
+      rgDeleteIdList: [],
+      fyDeleteIdList: [],
+      wlDeleteIdList: [],
       //自定义data开始
       console: {
-        log() {},
-        start() {},
-        end() {},
-        warn() {},
-        error() {},
+        log() { },
+        start() { },
+        end() { },
+        warn() { },
+        error() { },
       },
       isButtonDisabled: false,
       test: {
@@ -158,12 +225,19 @@ export default {
         size: {
           input: "small",
           table: "small",
-          button: "small",
+          button: "small"
         },
         xmid: "",
-        detailId: "a0120239A3F7CBB1zPci",
+        //项目ID
+        mainId: "",
+        //变更管理ID
+        //变更物料
+        detailId: "",
+        //费用
+        // detailId: "a43202554751310mw3M0",
         userId: "0052022C312B2C9XDI7v",
         xmxx: {},
+        //新增物料库物料窗口
         select: {
           show: false,
           header: [],
@@ -171,11 +245,17 @@ export default {
           single: false,
         },
         bgjg: "________",
+        //动态标签 变更人工、变更费用、变更物料
         listTabs: ["bgrg", "bgfy", "bgwl"],
-        tab: "base", //base,bgrg,bgfy,bgwl
+        //默认的Tab -> 基本信息
+        tab: "base",
+        //基本信息页签里面的数据
         base: {
+          //表单项最大数
           length: 19,
+          //每个表单项占用的span
           span: 8,
+          //表单数据
           data: {
             fqrxm: "",
             fqrcybh: "",
@@ -200,6 +280,7 @@ export default {
             bgyy: "",
             bgyysm: "",
           },
+          //表单中的表单项
           items: {
             f17: {
               field: "bgyy",
@@ -209,16 +290,7 @@ export default {
               readonly: false,
               required: true,
               placeholder: "请选择变更原因选项",
-              options: [
-                "设计变更",
-                "采购问题",
-                "自产品缺陷问题",
-                "客户无法签订合同",
-                "项目管理问题",
-                "物资借用",
-                "自产品停产替换（批量处理）",
-                "灵活用工",
-              ],
+              options: ["设计变更", "采购问题", "自产品缺陷问题", "客户无法签订合同", "项目管理问题", "物资借用", "自产品停产替换（批量处理）", "灵活用工", "二次下发"],
             },
             f18: {
               field: "bgyysm",
@@ -368,19 +440,20 @@ export default {
               show: false,
               readonly: true,
               required: false,
-            },
+            }
           },
         },
+        //变更人工页签
         bgrg: {
           label: "变更人工",
-
+          button: "增加作业",
           copy: {
             xmzymc: {
-              fields: ["id@zymc", "name@xmzymc", "sygzlbl@sygzbl", "zyzb"],
+              fields: ["id@zymc", "name@xmzymc", "sygzlbl@sygzbl", "zyzb"]
             },
             cpxmc: {
-              fields: ["id@cpx", "name@cpxmc", "cpxyjzcb"],
-            },
+              fields: ["id@cpx", "name@cpxmc", "cpxyjzcb"]
+            }
           },
           index: -1,
           select: {
@@ -423,32 +496,33 @@ export default {
                 {
                   label: "产品线预计总成本",
                   field: "cpxyjzcb",
-                },
+                }
               ],
-            },
+            }
           },
-
-          data: [
-            // {
-            //     xmxx:"",
-            //     xmbh:"",
-            //     xmmc:"",
-            //     zymc:"",
-            //     xmzymc:"",
-            //     cpx:"",
-            //     cpxmc:"",
-            //     sygzbl:"",
-            //     bggzbl:"",
-            //     bghsybl:"",
-            //     cpxyjzcb:0,
-            //     zyzb:0,
-            // }
-          ],
+          //【变更人工】添加一行的数据
+          empty: {
+            xmxx: "",
+            xmbh: "",
+            xmmc: "",
+            zymc: "",
+            xmzymc: "",
+            cpx: "",
+            cpxmc: "",
+            sygzbl: "",
+            bggzbl: "",
+            bghsybl: "",
+            cpxyjzcb: 0,
+            zyzb: 0,
+          },
+          //【变更人工】表格数据
+          data: [],
+          //【变更人工】表格的表头
           header: [
             {
               label: "作业名称",
               required: true,
-              readonly: true,
+              readonly: false,
               field: "xmzymc",
               type: "search",
               placeholder: "请选择项目作业",
@@ -456,7 +530,7 @@ export default {
             {
               label: "产品线",
               required: true,
-              readonly: true,
+              readonly: false,
               field: "cpxmc",
               type: "search",
               placeholder: "请选择产品线",
@@ -489,16 +563,17 @@ export default {
               readonly: true,
               field: "bghsybl",
               type: "number",
-            },
+            }
           ],
         },
+        //变更费用页签
         bgfy: {
           label: "变更费用",
-
+          button: "增加费用",
           copy: {
             fymc: {
-              fields: ["id@fygl", "name@fymc", "je", "ye@bgqje", "je@bghfy"],
-            },
+              fields: ["id@fygl", "name@fymc", "je", "je@bgqje", "je@bghfy"]
+            }
           },
           index: -1,
           select: {
@@ -521,7 +596,7 @@ export default {
                 },
                 {
                   label: "余额",
-                  field: "ye",
+                  field: "je",
                 },
                 {
                   label: "变更余额",
@@ -530,29 +605,30 @@ export default {
                 {
                   label: "变更后金额",
                   field: "bghje",
-                },
+                }
               ],
-            },
+            }
           },
-
-          data: [
-            // {
-            //     xmxx:"",
-            //     xmbh:"",
-            //     xmmc:"",
-            //     fygl:"",
-            //     fymc:"",
-            //     je:"",
-            //     bgqje:"",
-            //     bged:"",
-            //     bghfy:"",
-            // }
-          ],
+          //【变更费用】添加一行的数据
+          empty: {
+            xmxx: "",
+            xmbh: "",
+            xmmc: "",
+            fygl: "",
+            fymc: "",
+            je: "",
+            bgqje: "",
+            bged: "",
+            bghfy: "",
+          },
+          //【变更费用】表格数据
+          data: [],
+          //【变更费用】表格的表头
           header: [
             {
               label: "费用管理",
               required: true,
-              readonly: true,
+              readonly: false,
               field: "fymc",
               type: "search",
               placeholder: "请选择费用管理",
@@ -590,49 +666,28 @@ export default {
               readonly: true,
               field: "bghfy",
               type: "number",
-            },
+            }
           ],
         },
+        //变更物料页签
         bgwl: {
           label: "变更物料",
+          button: "增加项目物料",
           copy: {
             wlmc: {
               // fields:["id@pzgl","name@wlmc","wlbh@wlbm","sl","dw","sl@bghsl","wlsx"]
-              fields: [
-                "id@pzgl",
-                "name@wlmc",
-                "wlbh@wlbm",
-                "sl",
-                "dw",
-                "sl@bghsl",
-                "wlsx",
-                "wlzcb",
-                "htbh",
-                "cpx",
-              ],
+              fields: ["id@pzgl", "name@wlmc", "wlbh@wlbm", "sl", "dw", "sl@bghsl", "wlsx", "wlzcbnew@wlzcb", "htbh", "cpx", "enmng", "fhsl", "wlsx", "prosblx", "sjbm@sjbm", "sbdkz@sbdkz", "ysj@ysj", "rksl@rksl", "matkl"]
             },
             xmwl: {
-              fields: ["name@wlmc", "cpdm@wlbm"],
+              fields: ["name@wlmc", "cpdm@wlbm", "wlsx", "prosblx", "pzbjsxhbm@sjbm", "matkl", "sbdkz"]
             },
             wl2pzgl: {
-              fields: [
-                "name",
-                "cpdm@wlbh",
-                "sl",
-                "vrkme@dw",
-                "beskz@cglx",
-                "sfyx",
-                "productprice@bzjg",
-                "werks@gcbm",
-                "vendor@sccj",
-                "groes@gg",
-                "normt@ybxh",
-                "jhjhsj",
-                "webaz@shsj",
-              ],
-            },
+              fields: ["name", "cpdm@wlbh", "sl", "vrkme@dw", "beskz@cglx", "sfyx", "productprice@bzjg", "htbh", "cpx",
+                "werks@gcbm", "vendor@sccj", "groes@gg", "normt@ybxh", "jhjhsj", "webaz@shsj", "wlsx", "prosblx", "pzbjsxhbm@sjbm", "sbdkz@sbdkz", "matkl"]
+            }
           },
           index: -1,
+          //搜索物料窗口
           select: {
             wlmc: {
               single: false,
@@ -659,8 +714,23 @@ export default {
                   label: "单位",
                   field: "dw",
                 },
+                {
+                  label: "分包价格",
+                  field: "fbjg",
+                }
+                ,
+                {
+                  label: "非标成本(单价)",
+                  field: "wlzcbnew",
+                }
+                ,
+                {
+                  label: "独立集中",
+                  field: "sbdkz",
+                }
               ],
             },
+            //搜索项目物料窗口
             xmwl: {
               single: false,
               title: "选择项目物料",
@@ -668,24 +738,29 @@ export default {
               header: [
                 {
                   field: "name",
-                  label: "物料名称",
+                  label: "物料名称"
                 },
                 {
                   field: "cpdm",
-                  label: "物料编码",
+                  label: "物料编码"
                 },
                 {
-                  field: "vrkme",
-                  label: "销售单位",
+                  field: "prosblx",
+                  label: "物料类型"
                 },
                 {
-                  field: "beskz",
-                  label: "采购类型",
+                  field: "pzbjsxhbm",
+                  label: "技术型号编码",
                 },
                 {
-                  field: "sfyx",
-                  label: "是否优选",
+                  field: "jsxhyxj",
+                  label: "技术型号优先级",
                 },
+                {
+                  field: "mmsta",
+                  label: "工厂采购状态",
+                },
+
                 // {
                 //     field:"werks",
                 //     label:"工厂编码",
@@ -702,37 +777,86 @@ export default {
                   field: "normt",
                   label: "型号",
                 },
-              ],
-            },
-          },
 
-          data: [
-            {
-              wlmc: "",
-              pzgl: "",
-              wlbm: "",
-              sl: "",
-              bgsl: "",
-              bghsl: "",
-              dw: "",
-              sfbg: "",
-              isPzgl: false,
-            },
-          ],
+                {
+                  label: "独立集中",
+                  field: "sbdkz",
+                }
+                ,
+                {
+                  label: "物料组",
+                  field: "matkl",
+                }
+              ],
+            }
+          },
+          //【变更物料】添加一行的数据
+          empty: {
+            wlmc: "",
+            pzgl: "",
+            wlbm: "",
+            sjbm: "",
+            prosblx: "",
+            sl: "",
+            bgsl: "",
+            bghsl: "",
+            dw: "",
+            sfbg: "",
+            htbh: "",
+            cpx: "",
+            matkl: "",
+            sbdkz: "",
+            isPzgl: false,
+          },
+          //【变更物料】表格数据
+          data: [],
+          //【变更物料】表格的表头
           header: [
+            // {
+            //   label: "物料id",
+            //   required: false,
+            //   readonly: true,
+            //   field: "pzgl",
+            //   placeholder: "请选择物料",
+            //   width: 200
+            // },
+            // {
+            //   label: "记录ID",
+            //   required: false,
+            //   readonly: true,
+            //   field: "id",
+            //   placeholder: "请选择物料",
+            //   width: 200
+            // },
             {
               label: "物料名称",
               type: "search",
               required: true,
-              readonly: true,
+              readonly: false,
               field: "wlmc",
               placeholder: "请选择物料",
+              width: 200
             },
             {
               label: "物料编码",
               required: false,
               readonly: true,
               field: "wlbm",
+              width: 200
+            },
+            {
+              label: "技术编码",
+              required: false,
+              readonly: true,
+              field: "sjbm",
+              width: 200
+            },
+            {
+              label: "物料类型",
+              required: false,
+              readonly: true,
+              field: "prosblx",
+              width: 210,
             },
             {
               label: "数量",
@@ -740,6 +864,7 @@ export default {
               readonly: true,
               field: "sl",
               type: "number",
+              width: 200,
             },
             {
               label: "变更数量",
@@ -750,10 +875,11 @@ export default {
               // min:0,
               validate(val) {
                 if (val * 1 == 0) {
-                  return "变更数量不能为0";
+                  // return "变更数量不能为0";
                 }
                 return "";
               },
+              width: 200,
             },
             {
               label: "变更后数量",
@@ -761,28 +887,32 @@ export default {
               readonly: true,
               field: "bghsl",
               type: "number",
+              width: 90,
             },
             {
               label: "合同编号",
               required: true,
-              readonly: true,
+              readonly: false,
               field: "htbh",
               type: "select",
-              options: [""],
+              options: [],
+              width: 200,
               validate(val) {
                 if (val == "") {
                   return "请选择合同编号";
                 }
                 return "";
               },
+
             },
             {
               label: "产品线",
               required: true,
-              readonly: true,
+              readonly: false,
               field: "cpx",
               type: "select",
               options: [],
+              width: 200,
               validate(val) {
                 if (val == "") {
                   return "请选择产品线";
@@ -790,12 +920,79 @@ export default {
                 return "";
               },
             },
+            // {
+            //     label:"单位",
+            //     required:false,
+            //     readonly:true,
+            //     field:"dw",
+            // },
             {
-              label: "单位",
+              label: "非标成本(单价)",
               required: false,
               readonly: true,
-              field: "dw",
+              field: "wlzcb",
+              type: "number",
+              width: 100,
             },
+            {
+              label: "预算价(单价)",
+              required: false,
+              readonly: true,
+              field: "ysj",
+              type: "number",
+              width: 100,
+            },
+            {
+              label: "分包变更金额",
+              required: false,
+              readonly: true,
+              field: "fbbgje",
+              type: "number",
+              width: 100,
+            },
+            {
+              label: "提货数",
+              required: false,
+              readonly: true,
+              field: "enmng",
+              width: 80,
+            },
+            {
+              label: "申请发货",
+              required: false,
+              readonly: true,
+              field: "fhsl",
+              width: 80,
+            },
+            {
+              label: "非标物料名称",
+              required: false,
+              readonly: false,
+              field: "fbwlmc",
+              width: 80,
+            },
+            {
+              label: "独立集中",
+              required: false,
+              readonly: true,
+              field: "sbdkz",
+              width: 80,
+            },
+            {
+              label: "入库数量",
+              required: false,
+              readonly: true,
+              field: "rksl",
+              width: 80,
+            },
+            {
+              label: "物料组",
+              required: false,
+              readonly: true,
+              field: "matkl",
+              width: 80,
+            },
+
           ],
           excel: {
             show: false,
@@ -810,10 +1007,11 @@ export default {
             errors: [],
           },
         },
+        //分包窗口
         fb: {
           label: "新增分包",
           span: 8,
-          length: 8,
+          length: 9,
           loading: false,
           show: false,
           items: {
@@ -825,24 +1023,7 @@ export default {
               readonly: false,
               required: true,
               placeholder: "请选择分包名称",
-              options: [
-                "安装材料分包",
-                "监控系统分包",
-                "盘柜分包",
-                "大屏分包",
-                "智能前端分包",
-                "仪表箱分包",
-                "仪表墙分包",
-                "操作台分包",
-                "光纤熔接",
-                "安装费分包",
-                "安装补税差分包",
-                "组态调试分包",
-                "维修分包",
-                "设计服务分包",
-                "关联交易-分包料",
-                "关联交易-分包费",
-              ],
+              options: ['安装施工分包', '电气盘柜分包', '视频显示分包', '操作台分包', '特殊仪表分包', '专用设备分包', '应用软件分包', '各类控制系统分包', '其他分包', '安装施工分包', '维修分包', '服务分包', '工程设计分包'],
             },
             f2: {
               label: "分包价格（不含税）(元)",
@@ -862,11 +1043,11 @@ export default {
               required: false,
               placeholder: "请选择开始执行时间",
             },
-            f9: {
+            f10: {
               label: "采购组",
               field: "cgz",
               type: "select",
-              options: ["采购组1", "采购组2", "采购组3"],
+              options: ["采购组1", "采购组2", "采购组3",],
               show: true,
               readonly: false,
               required: false,
@@ -876,18 +1057,15 @@ export default {
               label: "是否立即采购",
               field: "sfljcg",
               type: "select",
-              required: true,
+              required: false,
               options: [
-                {
-                  value: "是",
-                  label: "是",
-                },
+
                 {
                   value: "否",
-                  label: "否",
+                  label: "否"
                 },
               ],
-              show: true,
+              show: false,
               readonly: false,
               placeholder: "请选择是否立即采购",
             },
@@ -896,7 +1074,7 @@ export default {
               field: "cbys",
               type: "select",
               required: false,
-              options: ["成本要素1", "成本要素2", "成本要素3"],
+              options: ["成本要素1", "成本要素2", "成本要素3",],
               show: false,
               readonly: false,
               placeholder: "请选择成本要素",
@@ -930,7 +1108,15 @@ export default {
               readonly: false,
               placeholder: "请选择分包说明（附件）",
               button: "选择附件",
-              limit: 999,
+              limit: 999
+            },
+            f9: {
+              label: "备注",
+              field: "bz",
+              type: "text",
+              required: false,
+              show: true,
+
             },
           },
           empty: {
@@ -952,6 +1138,7 @@ export default {
             slv: "",
             spzt: "未审批",
             sfljcg: "",
+            bz: ""
           },
           data: {
             name: "",
@@ -972,12 +1159,14 @@ export default {
             slv: "",
             spzt: "未审批",
             sfljcg: "",
+            bz: ""
           },
           list: [],
         },
+        //项目产品线-自产品折扣 数据
         xmcpxzcpzk: {
-          data: {},
-        },
+          data: {}
+        }
       },
       //自定义data结束
       fullscreenLoading: false,
@@ -1195,13 +1384,13 @@ export default {
   },
   watch: {
     //监控data中的数据变化
-    elePropObj: {
+    "elePropObj": {
       handler(newObj, oldObj) {
-        this.console.log(newObj, oldObj);
+        console.log(newObj, oldObj);
       },
       immediate: true,
-      deep: true,
-    },
+      deep: true
+    }
   },
   created() {
     this.$Components.set(this.elePropObj.id, this);
@@ -1290,138 +1479,167 @@ export default {
     },
     //自定义方法开始
     createdInit() {
-      let fcs = this.changeFcs();
-      fcs.init({
-        username: this.elePropObj.username,
-        password: this.elePropObj.password,
-      });
-      // fco.init().username(this.elePropObj.username).password(this.elePropObj.password).init();
+      fco.init().username(this.elePropObj.username).password(this.elePropObj.password).init();
       let detailId = fus.getDetailId();
-      fco
-        .open()
-        .log()
-        .vue("eidtBgcx")
-        .step("报价")
-        .step("变更管理")
-        .step("发起变更")
-        .step("提交审批")
-        .id(detailId)
-        .create();
+      console.log("createdInit获取到detailId", detailId)
+      fco.open().log().vue("addBgcx").step("报价").step("变更管理").step("发起变更").step("提交审批").id(detailId).create();
       if (detailId != "") {
         this.bgcx.detailId = detailId;
       }
       let userId = fus.getUserId();
+      console.log("createdInit获取到userId", userId)
+      //临时修改
+      // userId = "0052022C312B2C9XDI7v";
       if (userId != "") {
         this.bgcx.userId = userId;
       }
       this.testLog();
       this.loadBaseData();
-      window.fengerVue = this;
     },
     mountedInit() {
-      console.warn(
-        "页面加载完成：",
-        fus.dateFormat("yyyy年MM月dd日 HH时mm分ss秒", new Date())
-      );
-      console.warn("当前组件：addBgcx.vue");
+      console.warn("页面加载完成：", fus.dateFormat('yyyy年MM月dd日 HH时mm分ss秒', new Date()));
+      console.warn("当前组件：editBgcx.vue");
       //fus.hideClose("新建变更查询");
-    },
-    changeFcs() {
-      return {
-        init(option) {
-          fco.init().username(option.username).password(option.password).init();
-        },
-        cqlQuery(table, sql) {
-          return fco.open().select().from(table).sql(sql);
-        },
-        cquery(table, where) {
-          return fco.open().select().from(table).where(where).list();
-        },
-        update(table, list) {
-          for (let item of list) {
-            item.CCObjectAPI = table;
-          }
-          let result = fco.open().update(table).set().list(list).execute();
-          return { result, returnInfo: fco.message };
-        },
-        insert(table, list) {
-          for (let item of list) {
-            item.CCObjectAPI = table;
-          }
-          let result = fco.open().insert(table).values(list).execute();
-          return { result, returnInfo: fco.message };
-        },
-        getOpenParams() {
-          return fco.getOpenParams();
-        },
-        downloadFile(id) {
-          fco.downloadFile(id);
-        },
-        cqueryOne(table, where) {
-          return fco.open().select().from(table).where(where).one();
-        },
-        cqueryCount(table, where) {
-          return fco.open().select().from(table).where(where).count();
-        },
-        beginTest() {
-          fco.beginTest();
-        },
-        endTest() {
-          fco.endTest();
-        },
-      };
     },
     loadBaseData() {
       let open = fco.open();
-      let bgcxid = this.bgcx.detailId;
-      console.log("bgcxid:" + bgcxid);
-      //另外：提交变更审批的时候，把项目的一二三级费用审核人，更新至变更查询的一二三级费用审核人，这个审批工作流会用到
-      let xmxx2bgcx = {
-        xmjlfyshr: "yjfyshr",
-        gcbjl: "ejfyshr",
-        xmfyzsr: "sjfyshr",
-      };
-      let bgcxSql = `select bgcx.*,ccuser.name as xmjlmc,xmxx.werks
-                 from bgcx
-                left join ccuser on ccuser.id=bgcx.xmjl
-                left join xmxx on xmxx.id=bgcx.xmbh and xmxx.is_deleted=0
-                 where bgcx.id='${bgcxid}' and bgcx.is_deleted=0`;
-      open.select().from("bgcx").sql(bgcxSql);
-      let xmxx = fco.getOne() || { xmbh: xmid };
-      console.log("loadBaseData.xmxx", xmxx);
+      // 项目ID
+      // let mainId = this.bgcx.mainId;
+      //变更管理ID
+      let detailId = this.bgcx.detailId;
+      // console.log("项目ID:" + mainId);
+      console.log("变更管理ID:" + detailId);
+      // let xmxxSql = `select xmxx.id as xmbh,xmxx.name as xmbm,xmxx.post1 as xmmc,xmxx.ZSD023_T as ywlx,contract.hetongbh as htbh,
+      //               xmxx.BUTXT as xmssgs,xmxx.gljyzxmh as gljyxmh,xmxx.INACT_J as xmzt,xmxx.dqlcb,xmxx.xmjl,
+      //               ccuser.name as xmjlmc,xmxx.lcbfprq as dqlcbrq,xmxx.xsjl,xmxx.ZPS005 as qybm,xmxx.werks,xmxx.vbukr,
+      //               xmxx.xmjlfyshr,xmxx.gcbjl,xmxx.xmfyzsr,xmxx.ymxzbs
+      //               from xmxx
+      //               left join contract on contract.id=xmxx.hetong
+      //               left join ccuser on ccuser.id=xmxx.xmjl
+      //               where xmxx.id='${mainId}' and xmxx.is_deleted=0`;
+      // 当前里程碑、当前里程碑日期、项目经理、变更原因选项、变更原因说明,一级费用审核人,二级费用审核人,三级费用审核人、工厂
+      let xmxxSql = `
+                  SELECT 
+                    A.id,
+                    A.dqlcb,
+                    A.dqlcbrq,
+                    B.name AS xmjlmc,
+                    A.bgyy,
+                    A.bgyysm,
+                    A.xmbh,
+                    C.xmjlfyshr,
+                    C.gcbjl,
+                    C.xmfyzsr,
+                    C.werks,
+                    C.id AS mainId
+                  FROM bgcx A
+                  LEFT JOIN ccuser B ON A.xmjl = B.id AND B.is_deleted = 0
+                  LEFT JOIN xmxx C ON C.id = A.xmbh AND C.is_deleted = 0 
+                  WHERE A.is_deleted = 0 AND A.id = '${detailId}'`
+      open.select().from("xmxx").sql(xmxxSql);
+      let xmxx = fco.getOne();
+      console.log("获取基本信息：", xmxx);
+      this.bgcx.mainId = xmxx.mainid
+      console.log("项目ID:" + this.bgcx.mainId);
       this.bgcx.xmxx = xmxx;
       //基本信息
+      console.log("this.bgcx.base.data:" + JSON.stringify(this.bgcx.base.data))
       let base = this.bgcx.base.data;
-
-      this.bgcx.xmid = xmxx.xmbh; //给项目id赋值
-      let xmid = xmxx.xmbh;
+      //发起时间
+      // base.fqsj = fus.dateFormat("yyyy-MM-dd HH:mm:ss", new Date());
       for (let field in xmxx) {
         if (field == "CCObjectAPI") {
           continue;
         }
         base[field] = xmxx[field];
       }
+      //另外：提交变更审批的时候，把项目的一二三级费用审核人，更新至变更查询的一二三级费用审核人，这个审批工作流会用到
+      let xmxx2bgcx = { xmjlfyshr: "yjfyshr", gcbjl: "ejfyshr", xmfyzsr: "sjfyshr", };
+
       for (let field in xmxx2bgcx) {
+        console.log("field", field)
         let x2b = xmxx2bgcx[field];
         base[x2b] = xmxx[field];
       }
+
       let userId = this.bgcx.userId;
       let user = open.select().from("ccuser").id(userId);
       base.fqrxm = user.name;
       base.sszz = user.bmmc;
       this.baseDataFormat();
-      base.xmssgs = xmxx.xmssgs;
-      base.xmdgsdm = xmxx.xmdgsdm;
-      base.xmjlmc = xmxx.xmjlmc;
+      base.xmssgs = xmxx.vbukr;
+      base.xmdgsdm = xmxx.vbukr;
       console.log("loadBaseData.base.data", this.bgcx.base.data);
+      // //变更人工
+      let bgrg = this.bgcx.bgrg;
+      bgrg.xmxx = xmxx.xmbh;
+      bgrg.xmmc = xmxx.xmmc;
+      //变更费用
+      let bgfy = this.bgcx.bgfy;
+      bgfy.xmxx = xmxx.xmbh;
+      bgfy.xmmc = xmxx.xmmc;
+      //变更物料
+      let bgwl = this.bgcx.bgwl;
+      bgwl.xmxx = xmxx.xmbh;
+      bgwl.xmmc = xmxx.xmmc;
+      this.loadOptions();
 
-      //变更人工
-      let bgrg = fco
-        .open()
-        .select()
-        .from("xmrg")
-        .where(" is_deleted=0  and cb='" + bgcxid + "' ")
-        .list();
+      let xmcpxList = open.select().from("xmcpx").sql(`select name,if(zcpzk=0,60, zcpzk ) zcpzk ,htbh from xmcpx where xm = '${this.bgcx.mainId}'`);
+      if (xmcpxList.length > 0) {
+        for (let item of xmcpxList) {
+          let htbhcpx = item.htbh + "-" + item.name;
+
+          // this.bgcx.xmcpxzcpzk.data.set(htbhcpx,item.zcpzk);
+          this.$set(this.bgcx.xmcpxzcpzk.data, htbhcpx, item.zcpzk);
+        }
+
+      }
+      console.log("this.bgcx.xmcpxzcpzk.data", this.bgcx.xmcpxzcpzk.data);
+
+      // //导入物料模板表头
+      let listHeaders = this.bgcx.bgwl.header;
+      let headers = [
+        {
+          field: "pzgl",
+          label: "配置管理ID",
+        },
+      ];
+      for (let head of listHeaders) {
+        // if(head.label=="变更后数量"){
+        if (head.label != "配置管理ID" && head.label != "物料编码" && head.label != "物料名称" && head.label != "数量" && head.label != "变更数量") {
+          continue;
+        }
+        headers.push(head);
+      }
+      let mc = headers[1];
+      let bm = headers[2];
+      headers[1] = bm;
+      headers[2] = mc;
+      this.bgcx.bgwl.excel.headers = headers;
+
+      //
+      //===========
+      //获取变更人工数据
+      //===========
+      //表项目作业(xmzy)
+      //zymc -> xmzymc
+      let bgrgSql = `SELECT 
+                      A.*,
+                      B.name AS xmzymc,
+                      C.name AS cpxmc
+                    FROM xmrg A
+                    LEFT JOIN xmzy B ON A.zymc = B.id AND B.is_deleted = 0
+                    LEFT JOIN xmcpx C ON A.cpx = C.id AND C.is_deleted = 0
+                    WHERE A.is_deleted = 0 AND cb = '${detailId}'`
+      open.select().from("xmxx").sql(bgrgSql);
+      bgrg = fco.getList();
+      console.log("获取变更人工：", bgrg);
+      // bgrg = fco
+      //   .open()
+      //   .select()
+      //   .from("xmrg")
+      //   .where(" is_deleted=0  and cb='" + detailId + "' ")
+      //   .list();
       for (let rg of bgrg) {
         for (let f in rg) {
           if (rg[f] == null) {
@@ -1430,14 +1648,23 @@ export default {
         }
       }
       this.bgcx.bgrg.data = bgrg;
-      console.log("load bgrg:" + bgrg);
-      //变更费用
-      let bgfy = fco
-        .open()
-        .select()
-        .from("xmfy")
-        .where(" is_deleted=0  and cbbg='" + bgcxid + "'")
-        .list();
+      console.log("最终变更人工:", bgrg);
+      //===========
+      //获取变更费用数据
+      //===========
+      let bgfySql = `SELECT A.*,B.name AS fymc
+                    FROM xmfy A
+                    LEFT JOIN fyjh B ON A.fygl = B.id AND B.is_deleted = 0
+                    WHERE A.is_deleted = 0 AND A.cbbg = '${detailId}'`
+      open.select().from("xmfy").sql(bgfySql);
+      bgfy = fco.getList();
+      console.log("获取变更费用：", bgfy);
+      // bgfy = fco
+      //   .open()
+      //   .select()
+      //   .from("xmfy")
+      //   .where(" is_deleted=0  and cbbg='" + detailId + "'")
+      //   .list();
       for (let fy of bgfy) {
         for (let f in fy) {
           if (fy[f] == null) {
@@ -1446,16 +1673,30 @@ export default {
         }
       }
       this.bgcx.bgfy.data = bgfy;
-      console.log("load bgfy:" + bgfy);
+      console.log("最终变更费用:", bgfy);
+      //===========
+      //获取变更物料数据
+      //===========
+      //       let sqlwl = `select pzgl.name as wlmc,pzgl.cpx,pzgl.htbh,xmwl.*
+      //                 from xmwl  
+      //                 inner join pzgl on pzgl.id=xmwl.pzgl 
+      //                 where xmwl.is_deleted=0  and bgcx= '${detailId}' `;
+      //       // let bgwl = open.select().from("xmwl").sql(sqlwl)
+      //       console.log(sqlwl);
+      //       bgwl = fco.open().select().from("xmwl").sql(sqlwl);
+      // console.log("获取变更物料：", bgwl);
+      let bgwlSql = `SELECT
+                    A.*,
+                    B.NAME AS wlmc,
+                    B.cpx,
+                    B.htbh
+                  FROM xmwl A
+                  LEFT JOIN pzgl B ON A.pzgl = B.id AND B.is_deleted = 0
+                  WHERE A.is_deleted = 0 AND bgcx = '${detailId}'`;
+      open.select().from("xmwl").sql(bgwlSql);
+      bgwl = fco.getList();
+      console.log("获取变更物料：", bgwl);
 
-      //变更物料
-      let sqlwl = `select pzgl.name as wlmc,pzgl.cpx,pzgl.htbh,xmwl.*
-                from xmwl  
-                inner join pzgl on pzgl.id=xmwl.pzgl 
-                where xmwl.is_deleted=0  and bgcx= '${bgcxid}' `;
-      // let bgwl = open.select().from("xmwl").sql(sqlwl)
-      console.log(sqlwl);
-      let bgwl = fco.open().select().from("xmwl").sql(sqlwl);
 
       //   console.log("load bgwl:"+JSON.stringify(bgwl));
       for (let wl of bgwl) {
@@ -1466,11 +1707,71 @@ export default {
         }
       }
       this.bgcx.bgwl.data = bgwl;
-    },
 
+
+      this.loadOptions();
+      // this.calcBgjg();
+
+    },
+    loadOptions() {
+      console.log("========>[loadOptions]开始执行")
+      let load = (name, header) => {
+        let type = name + "_" + header.field;
+        let dtype = { fb_name: "分包名称", fb_cgz: "采购组", fb_wlz: "物料组", fb_cbys: "成本要素", fb_slv: "税率", fb_currency: "币种" };
+        let list = fco.open().select().from("dataOption").where(`dtype='${dtype[type]}' order by dorder`).list();
+        console.log("loadOptions", type, dtype[type], list);
+        if (list.length > 0) {
+          header.options = [];
+          for (let item of list) {
+            header.options.push({ label: item.dlabel, value: item.dvalue });
+          }
+          if (type == "fb_slv" || type == "fb_currency") {
+            this.bgcx.fb.data[header.field] = header.options[0].value;
+            this.bgcx.fb.empty[header.field] = header.options[0].value;
+          }
+        }
+      };
+      let fbHeader = this.bgcx.fb.items;
+      console.log("分包窗口中的items", fbHeader)
+      for (let f in fbHeader) {
+        let item = fbHeader[f];
+        if (item.type == "select") {
+          load('fb', item);
+        }
+      }
+      //遍历变更物料中的header
+      console.log("[遍历变更物料中的header]")
+      for (let h in this.bgcx.bgwl.header) {
+        //合同编号字段（下拉）
+        if (this.bgcx.bgwl.header[h].field == "htbh") {
+          //找到当前合同ID
+          let xmid = this.bgcx.mainId;
+          //去补充合同（bcht）表找这个合同关联的合同编号，结果去重
+          let sql = `SELECT 
+                      DISTINCT(ifnull(htbh, '')) AS htbh 
+                    FROM
+                      bcht 
+                    WHERE
+                      xmbh = '${xmid}' 
+                      AND is_deleted = 0`
+          console.log("[sql]", sql)
+          let htbhList = fco.open().select().from("bcht").sql(sql);
+          console.log("[htbhList]", htbhList)
+          for (let i in htbhList) {
+            let htbh = htbhList[i].htbh
+            //将获取到的合同编号放到下拉选项中
+            if (this.bgcx.bgwl.header[h].options.indexOf(htbh) == -1) {
+              this.bgcx.bgwl.header[h].options.push(htbh);
+            }
+          }
+        }
+      }
+      console.log("========>[loadOptions]执行完毕")
+    },
+    //将基本表中的当前里程碑日期字段进行格式化
     baseDataFormat() {
-      let item = this.bgcx.base.data;
-      item.dqlcbrq = fus.dateFormat("yyyy-MM-dd", item.dqlcbrq);
+      console.log("将基本表中的当前里程碑日期字段进行格式化")
+      this.bgcx.base.data.dqlcbrq = fus.dateFormat("yyyy-MM-dd", this.bgcx.base.data.dqlcbrq);
     },
     getUploadParams() {
       return fco.getOpenParams();
@@ -1488,35 +1789,70 @@ export default {
       }
       return header.type;
     },
-
+    isSelect(header) {
+      // console.log("[isSelect]header:", header)
+      //获取这个字段的类型 
+      let type = header.type;
+      // console.log("type:", type)
+      if (type) {
+        return type == "select";
+      }
+      return false;
+    },
+    isSearch(header, item) {
+      /*if(header.field=="wlmc"){
+          console.log("isSearch",`type:${header.type},isPzgl:${item.isPzgl}`);
+      }*/
+      let type = header.type;
+      if (type) {
+        return type == "search" && !item.isPzgl;
+      }
+      return false;
+    },
     isDisabled(header, item) {
-      if (header.field == "wlzcb" && item.isPzgl && item.wlbm == "9000000005") {
-        // this.console.log("isDisabled",`readonly:${header.readonly},isPzgl:${item.isPzgl}`);
+      if (header.field == "wlmc") {
+        console.log("isDisabled", `readonly:${header.readonly},isPzgl:${item.isPzgl}`);
+      }
+
+      if (header.field == "wlmc" && item.isPzgl) {
+        return true;
+      }
+      if (header.field == "bgsl" && item.wlsx == "分包" && item.sl == "0") {
+        return true;
+      }
+      if (header.field == "wlzcb" && item.isPzgl && (item.wlbm == "9000000005" || item.wlbm == "9000000006")) {
+        // console.log("isDisabled",`readonly:${header.readonly},isPzgl:${item.isPzgl}`);
         return false;
       }
+      if (header.field == "ysj" && item.isPzgl && item.sftxysj == "1") {
+        // console.log("isDisabled",`readonly:${header.readonly},isPzgl:${item.isPzgl}`);
+        return false;
+      } else if (header.field == "ysj" && item.isPzgl && this.istxysj(item.wlbm, item.matkl)) {
+        return false;
+      }
+      if (header.field == "fbbgje" && item.wlsx == "分包" && item.sl != "0" && item.bgsl == "0") {
+        return false;
+      }
+
       if (header.readonly != undefined) {
         return header.readonly;
       }
       return false;
     },
     listFile() {
-      return fco
-        .open()
-        .select("id,name,type,createdate")
-        .from("File")
-        .where(`ownerid='${this.bgcx.userId}' order by createdate desc`)
-        .list();
+      return fco.open().select("id,name,type,createdate").from("File").where(`ownerid='${this.bgcx.userId}' order by createdate desc`).list();
     },
+    //下载文件的方法
     downloadFile(fileId) {
       fco.downloadFile(fileId);
     },
     querySearch(keyword, load, name, header) {
-      let xmid = this.bgcx.xmid;
+      let xmid = this.bgcx.mainId;
       let arr = [];
       let otherWhere = "";
       let type = name + "_" + header.field;
       keyword = keyword || "";
-      this.console.log("querySearch", type, keyword);
+      console.log("querySearch", type, keyword);
       let open = fco.open();
       switch (type) {
         case "bgwl_wlmc": {
@@ -1524,18 +1860,41 @@ export default {
           if (keyword) {
             otherWhere += ` and (p.name like '%${keyword}%' or p.wlbh like '%${keyword}%')`;
           }
-          let condition = `p.xmxx='${xmid}' and (p.spzt<>'审批中' or spzt is null) and p.is_deleted=0 and wlsx='项目物料' and (p.wlzt!='已发货' or p.wlzt is null)  `;
-          this.console.log("querySearch", type, keyword);
-          arr = open
-            .select()
-            .from("pzgl")
-            .sql(
-              `select p.*,w.STPRS_1 gccb,i.listprice as biaozhunjiage,ifnull(pro.wgplx,pro.sblx)  as prosblx from pzgl p left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm not like '900000000%' left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ="0" and w.werks='${werks}' left join pricebookitem i on i.productid = pro.id where ${condition} ${otherWhere} limit 20`
-            );
+
+          let bgwldata = this.bgcx.bgwl.data;
+
+          let pzglIdStr = "";
+          for (let bgwlObj of bgwldata) {
+            let pzglId = bgwlObj.pzgl;
+            if (pzglId != undefined && pzglId != '' && pzglId != null) {
+              pzglIdStr = pzglIdStr + ",'" + pzglId + "'";
+
+
+            }
+
+          }
+          console.log("pzglIdStr=" + pzglIdStr + "bgwldata=" + bgwldata);
+
+          if (pzglIdStr != undefined && pzglIdStr != '' && pzglIdStr != null) {
+            otherWhere = otherWhere + " and p.id not in (" + pzglIdStr.substring(1) + ")";
+
+          }
+
+          // let condition=`p.xmxx='${xmid}' and (p.spzt<>'审批中' or spzt is null)   and p.sl <> 0 and p.is_deleted=0 and  (wlsx='项目物料' or wlsx='分包') and (p.wlbh not like '9000000006%' or p.wlbh is null) and (p.wlzt!='已发货' or p.wlzt is null)  `;
+          let condition = `p.xmxx='${xmid}' and (p.spzt<>'审批中' or spzt is null)   and p.sl <> 0 and p.is_deleted=0 and  (wlsx='项目物料' or (wlsx='分包' and ((EBELN is null or EBELN ='') OR CAST(rksl AS DECIMAL(3,2))<1) and p.name not like '关联交易%'))  and (p.wlzt!='已发货' or p.wlzt is null)  `;
+          if (this.bgcx.xmxx.ymxzbs != '自动生成') {
+            condition = `p.xmxx='${xmid}' and (p.spzt<>'审批中' or spzt is null)   and p.sl <> 0 and p.is_deleted=0 and  (wlsx='项目物料')  and (p.wlzt!='已发货' or p.wlzt is null)  `;
+          }
+
+          console.log("querySearch", type, keyword);
+          arr = open.select().from("pzgl").sql(`select p.*,w.SBDKZ sbdkz,case w.STPRS_1 when 0 then pro.sscb else   ifnull(w.STPRS_1, pro.sscb) end as  gccb,i.listprice as biaozhunjiage, case gcsyfl when '1' then '外购品' else  ifnull(pro.wgplx,pro.sblx) end as  prosblx,case p.wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew from pzgl p left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm not like '900000000%' left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ="0" and w.werks='${werks}' left join pricebookitem i on i.productid = pro.id where ${condition} ${otherWhere} limit 20`);
           for (let obj of arr) {
             obj.value = obj.name;
-            let wlbh = obj.wlbh ? obj.wlbh + "-" : "";
+            let wlbh = obj.wlbh ? obj.wlbh + '-' : '';
             obj.option = { text: `${wlbh}${obj.name}` };
+
+
+
           }
           break;
         }
@@ -1543,12 +1902,7 @@ export default {
           if (keyword) {
             otherWhere += ` and name like '%${keyword}%'`;
           }
-          arr = open
-            .select()
-            .from("fyjh")
-            .sql(
-              `select * from fyjh where is_deleted=0 and xmxx='${xmid}' and cbys in ('6401050204','6401050205','6401050303','6401030202','S43PS00001','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302')  ${otherWhere} limit 20`
-            );
+          arr = open.select().from("fyjh").sql(`select * from fyjh where is_deleted=0 and xmxx='${xmid}' and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302')  ${otherWhere} limit 20`);
           for (let obj of arr) {
             obj.value = obj.name;
             obj.option = { text: obj.name };
@@ -1559,12 +1913,7 @@ export default {
           if (keyword) {
             otherWhere += ` and name like '%${keyword}%'`;
           }
-          arr = open
-            .select()
-            .from("xmzy")
-            .sql(
-              `select * from xmzy where is_deleted=0 and xm='${xmid}' ${otherWhere} order by zyxh limit 20`
-            );
+          arr = open.select().from("xmzy").sql(`select * from xmzy where is_deleted=0 and xm='${xmid}' ${otherWhere} order by zyxh limit 20`);
           for (let obj of arr) {
             obj.value = obj.name;
             obj.option = { text: obj.name };
@@ -1575,56 +1924,53 @@ export default {
           if (keyword) {
             otherWhere += ` and name like '%${keyword}%'`;
           }
-          arr = open
-            .select()
-            .from("xmcpx")
-            .sql(
-              `select * from xmcpx where is_deleted=0 and xm='${xmid}' ${otherWhere} limit 20`
-            );
+          arr = open.select().from("xmcpx").sql(`select * from xmcpx where is_deleted=0 and xm='${xmid}' ${otherWhere} limit 20`);
           for (let obj of arr) {
             obj.value = obj.name;
             obj.option = { text: obj.name };
+
+            let cpxje = open.select().from("xmcpx").sql(`select sum(je) je from fyjh where is_deleted=0 and cbys ='S43PS00001' and xmxx='${xmid}' and cpx ='${obj.name}' and htbh ='${obj.htbh}'  `);
+            if (cpxje) {
+              obj.cpxyjzcb = cpxje[0].je;
+            }
+
           }
           break;
         }
       }
       load(arr);
     },
+    //获取搜索建议
     searchSelect(item, i, name, header) {
       this.console.start("searchSelect");
       let user = this.getBaseObject();
       let wl2pzgl = this.bgcx.bgwl.copy.wl2pzgl;
       let type = name + "_" + header.field;
-      this.console.log("searchSelect", item, type);
+      console.log("searchSelect", item, type);
       let copy = this.bgcx[name].copy[header.field];
       this.copyFinished(copy, type);
       fus.copyObject(item, this.bgcx[name].data[i], copy);
       if (type == "bgwl_xmwl") {
-        this.bgcx[name].data[i].bgjg = {
-          type: "新增物料",
-          bzjg: item.gccb,
-          cglx: item.sblx,
-          sj: item.biaozhunjiage,
-        };
+        this.bgcx[name].data[i].bgjg = { type: "新增物料", bzjg: item.gccb, cglx: item.sblx, sj: item.biaozhunjiage, gcsyflbs: item.gcsyflbs, sbdkz: item.sbdkz, matkl: item.matkl };
       } else if (type == "bgwl_wlmc") {
-        this.bgcx[name].data[i].bgjg = {
-          type: "配置管理",
-          bzjg: item.gccb,
-          cglx: item.prosblx,
-          sj: item.biaozhunjiage,
-          wlzcb: item.wlzcb,
-          zcpzk: this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx],
-        };
+        this.bgcx[name].data[i].bgjg = { type: "配置管理", bzjg: item.gccb, cglx: item.prosblx, sj: item.biaozhunjiage, wlzcb: item.wlzcbnew, enmng: item.enmng, fhsl: item.fhsl, matkl: item.matkl, sbdkz: item.sbdkz, ysj: item.ysj, rksl: item.rksl, zcpzk: this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx] };
         let pzgl = { ...user, wlsx: "项目物料" };
+        let wlsx = item.wlsx || "";
+        if (wlsx == '分包') {
+
+          this.bgcx[name].data[i].bgjg = { type: "分包", je: item.fbjg, cglx: item.prosblx, sj: item.biaozhunjiage, wlzcb: item.wlzcb, enmng: item.enmng, fhsl: item.fhsl, zcpzk: this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx] };
+        }
+
         fus.copyObject(item, pzgl, wl2pzgl);
+        if (wlsx == '项目物料' && item.wlbh == '9000000006' && (item.name == undefined || item.name == "" || item.name == null)) {
+          pzgl.wlmc = "仪表非标物料";
+
+        }
+
         this.bgcx[name].data[i].pzglData = pzgl;
-      } else if (type == "bgrg_xmzymc") {
+      } else if (type == 'bgrg_xmzymc') {
         let xmid = this.bgcx.detailId;
-        let cpxs = fco
-          .open()
-          .select()
-          .from("xmcpx")
-          .sql(`select * from xmcpx where xm='${xmid}' and is_deleted=0`);
+        let cpxs = fco.open().select().from("xmcpx").sql(`select * from xmcpx where xm='${xmid}' and is_deleted=0`);
         if (cpxs.length == 1) {
           let cpxCopy = this.bgcx.bgrg.copy.cpxmc;
           this.copyFinished(cpxCopy, "bgrg_cpxmc");
@@ -1635,8 +1981,11 @@ export default {
       this.console.end("searchSelect");
     },
     showSearch(i, name, header) {
+      console.log("显示showSearch窗口")
       let type = name + "_" + header.field;
-      this.console.log("showSearch", i, type);
+      console.log("showSearch", i, type);
+      console.log("[showSearch]i:", i)
+      console.log("[showSearch]type:", type)
       this.bgcx[name].index = i;
       this.bgcx.select.header = this.bgcx[name].select[header.field].header;
       this.bgcx.select.type = type;
@@ -1645,10 +1994,12 @@ export default {
       this.bgcx.select.title = this.bgcx[name].select[header.field].title;
     },
     loadSelect(option) {
+      console.log("[loadSelect]执行option：", option)
       let type = this.bgcx.select.type;
-      this.console.log("loadSelect.type", type);
-      let xmid = this.bgcx.detailId;
+      console.log("loadSelect.type", type);
+      let xmid = this.bgcx.mainId;
       let werks = this.bgcx.xmxx.werks;
+      console.log("werks:", werks)
       let result = { list: [], total: 0 };
       let where = "";
       let keyword = option.keyword;
@@ -1660,101 +2011,76 @@ export default {
           if (keyword) {
             where = ` and (p.name like '%${keyword}%' or p.wlbh like '%${keyword}%' or p.wlsx like '%${keyword}%')`;
           }
-          let condition = `xmxx='${xmid}' and (spzt<>'审批中' or spzt is null)  and wlsx='项目物料' and p.is_deleted=0 and p.wlbh not like '9000000006%'  and  (p.wlzt!='已发货' or p.wlzt is null) `;
-          result.list = open
-            .select()
-            .from("pzgl")
-            .sql(
-              `select p.*,w.STPRS_1 gccb,i.listprice as biaozhunjiage,ifnull(pro.wgplx,pro.sblx) as prosblx from pzgl p left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm !='9000000005' and pro.cpdm !='9000000006' left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ='0' and w.werks=${werks} left join pricebookitem i on i.productid = pro.id where ${condition} ${where} limit ${
-                (current - 1) * size
-              },${current * size}`
-            );
-          result.total = open
-            .select()
-            .from("pzgl p")
-            .where(`${condition} ${where}`)
-            .count();
+
+          let bgwldata = this.bgcx.bgwl.data;
+
+          let pzglIdStr = "";
+          for (let bgwlObj of bgwldata) {
+            let pzglId = bgwlObj.pzgl;
+            if (pzglId != undefined && pzglId != '' && pzglId != null) {
+              pzglIdStr = pzglIdStr + ",'" + pzglId + "'";
+
+
+            }
+
+          }
+          console.log("pzglIdStr=" + pzglIdStr + "bgwldata=" + bgwldata);
+
+          if (pzglIdStr != undefined && pzglIdStr != '' && pzglIdStr != null) {
+            where = where + " and p.id not in (" + pzglIdStr.substring(1) + ")";
+
+          }
+
+          let condition = `xmxx='${xmid}' and (spzt<>'审批中' or spzt is null)    and p.sl <> 0 and (wlsx='项目物料' or (wlsx='分包' and ((EBELN is null or EBELN ='') OR CAST(rksl AS DECIMAL(2,2))<1) and p.name not like '关联交易%')) and p.is_deleted=0  and  (p.wlzt!='已发货' or p.wlzt is null) `;
+
+          if (this.bgcx.xmxx.ymxzbs != '自动生成') {
+            condition = `xmxx='${xmid}' and (spzt<>'审批中' or spzt is null)    and p.sl <> 0 and (wlsx='项目物料' ) and p.is_deleted=0  and  (p.wlzt!='已发货' or p.wlzt is null) `;
+          }
+
+          result.list = open.select().from("pzgl").sql(`select p.*,w.SBDKZ sbdkz,case w.STPRS_1 when 0 then pro.sscb else   ifnull(w.STPRS_1, pro.sscb) end as  gccb,i.listprice as biaozhunjiage,case gcsyfl when '1' then '外购品' else  ifnull(pro.wgplx,pro.sblx) end  as prosblx,case p.wlbh when '9000000006' then wlsycb else wlzcb end as wlzcbnew from pzgl p left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm !='9000000005' and pro.cpdm !='9000000006' and pro.sllx !=''  and pro.sllx is not null  left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ='0' and w.werks=${werks} left join pricebookitem i on i.productid = pro.id where ${condition} ${where} limit ${(current - 1) * size},${current * size}`);
+          result.total = open.select().from("pzgl p").where(`${condition} ${where}`).count();
+          console.log("执行完")
           break;
         }
         case "bgfy_fymc": {
           if (keyword) {
             where = ` and name like '%${keyword}%'`;
           }
-          result.list = open
-            .select()
-            .from("fyjh")
-            .sql(
-              `select * from fyjh where xmxx='${xmid}' and cbys in ('6401050204','6401050205','6401050303','6401030202','S43PS00001','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') and is_deleted=0 ${where} limit ${
-                (current - 1) * size
-              },${current * size}`
-            );
-          result.total = open
-            .select()
-            .from("fyjh")
-            .where(
-              `xmxx='${xmid}' and is_deleted=0 and cbys in ('6401050204','6401050205','6401050303','6401030202','S43PS00001','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') ${where}`
-            )
-            .count();
+          result.list = open.select().from("fyjh").sql(`select * from fyjh where xmxx='${xmid}' and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') and is_deleted=0 ${where} limit ${(current - 1) * size},${current * size}`);
+          result.total = open.select().from("fyjh").where(`xmxx='${xmid}' and is_deleted=0 and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') ${where}`).count();
+
           break;
         }
         case "bgrg_xmzymc": {
           if (keyword) {
             where = ` and name like '%${keyword}%'`;
           }
-          result.list = open
-            .select()
-            .from("xmzy")
-            .sql(
-              `select * from xmzy where xm='${xmid}' and is_deleted=0 ${where} order by zyxh limit ${
-                (current - 1) * size
-              },${current * size}`
-            );
-          result.total = open
-            .select()
-            .from("xmzy")
-            .where(`xmxx='${xmid}' and is_deleted=0 ${where}`)
-            .count();
+          result.list = open.select().from("xmzy")
+            .sql(`select * from xmzy where xm='${xmid}' and is_deleted=0 ${where} order by zyxh limit ${(current - 1) * size},${current * size}`);
+          result.total = open.select().from("xmzy").where(`xmxx='${xmid}' and is_deleted=0 ${where}`).count();
           break;
         }
         case "bgrg_cpxmc": {
           if (keyword) {
             where = ` and name like '%${keyword}%'`;
           }
-          result.list = open
-            .select()
-            .from("xmcpx")
-            .sql(
-              `select * from xmcpx where xm='${xmid}' and is_deleted=0 ${where} limit ${
-                (current - 1) * size
-              },${current * size}`
-            );
-          result.total = open
-            .select()
-            .from("xmcpx")
-            .where(`xmxx='${xmid}' and is_deleted=0 ${where}`)
-            .count();
+          result.list = open.select().from("xmcpx").sql(`select * from xmcpx where xm='${xmid}' and is_deleted=0 ${where} limit ${(current - 1) * size},${current * size}`);
+          result.total = open.select().from("xmcpx").where(`xmxx='${xmid}' and is_deleted=0 ${where}`).count();
           break;
         }
         case "bgwl_xmwl": {
           if (keyword) {
-            where = ` and (p.name like '%${keyword}%' or p.cpdm like '%${keyword}%' or p.normt like '%${keyword}%')`;
+            where = ` and (p.name like '%${keyword}%' or p.cpdm like '%${keyword}%' or p.normt like '%${keyword}%' or pzb.jsxhbm like '%${keyword}%')`;
           }
-          result.list = open
-            .select()
-            .from("product")
-            .sql(
-              `select p.*,w.STPRS_1 gccb,item.listprice as biaozhunjiage,ifnull(p.wgplx,p.sblx)  prosblx from product p left join wlgc w on w.wlmc = p.id left join pricebookitem item on item.productid = p.id where ` +
-                `p.is_deleted=0 and ((p.sblx ='自产品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='')  and w.werks=${werks} ) or (p.sblx ='外购品' and p.wgplx ='外购品' and w.STPRS_1!=0 and w.werks=${werks} ) or (p.sblx ='外购品' and p.wgplx !='外购品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and w.werks=${werks}  ) or (p.gcsyfl = '1' and w.STPRS_1!=0 and w.werks=${werks} ) or (P.cpdm like 'D%') )  ${where} limit ${
-                  (current - 1) * size
-                },${current * size}`
-            );
+          result.list = open.select().from("product").sql(`select p.*,w.SBDKZ sbdkz,w.STPRS_1 gccb,case  w.mmsta  when '01' then '禁止采购' when '02' then '禁止生产' when '03' then '允许采购' else '' end as mmsta,item.listprice as biaozhunjiage,case gcsyfl when '1' then '外购品' else  ifnull(p.wgplx,p.sblx) end as  prosblx from (select p.matkl,p.id,p.name,pzb.jsxhyxj,p.sblx,p.wgplx,p.cpdm,p.syxhbm,p.gcsyfl,pzb.jsxhbm as pzbjsxhbm,p.normt,p.groes,p.vendor   from product p left join  syxhpzbb  pzb on pzb.name = p.cpdm and pzb.is_deleted ='0'  where   p.is_deleted=0    ${where}  ) p left join wlgc w on ifnull(p.pzbjsxhbm,p.cpdm)= w.name and w.is_deleted ='0' left join pricebookitem item on item.productid = p.id where ` +
+            `(p.id = '0092024F616BB7Fq4Zvi' or p.cpdm !='9000000006'  ) and ( (p.sblx ='自产品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='')  and w.werks=${werks} ) or (p.sblx ='外购品' and (p.wgplx ='外购品' or p.wgplx ='ODM/OEM') and w.STPRS_1!=0 and w.werks=${werks} ) or (p.sblx ='外购品' and p.wgplx !='外购品'  and p.wgplx !='ODM/OEM' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and w.werks=${werks}  ) or (p.gcsyfl = '1' and w.STPRS_1!=0 and w.werks=${werks} ) or (P.cpdm like 'D%') ) limit ${(current - 1) * size},${current * size}`);
 
-          // result.total=open.select().from("product").sql(`select count(p.id) from product p left join wlgc w on w.wlmc = p.id left join pricebookitem item on item.productid = p.id where p.is_deleted=0 and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and  w.werks=${werks} ${where}`);
           break;
         }
       }
       return result;
     },
+    // 【新增物料库物料】选择数据
     setSelect(items, obj) {
       this.console.start("setSelect");
       let type = this.bgcx.select.type;
@@ -1774,14 +2100,10 @@ export default {
         let copy = this.bgcx[name].copy[field];
         let wl2pzgl = this.bgcx.bgwl.copy.wl2pzgl;
         this.copyFinished(copy, type);
-        this.console.log("setSelect", type, single, i, total);
+        console.log("setSelect", type, single, i, total);
         let cpxs = [];
-        if (type == "bgrg_xmzymc") {
-          cpxs = fco
-            .open()
-            .select()
-            .from("xmcpx")
-            .sql(`select * from xmcpx where xm='${xmid}' and is_deleted=0`);
+        if (type == 'bgrg_xmzymc') {
+          cpxs = fco.open().select().from("xmcpx").sql(`select * from xmcpx where xm='${xmid}' and is_deleted=0`);
         }
         let cpxCopy = this.bgcx.bgrg.copy.cpxmc;
         this.copyFinished(cpxCopy, "bgrg_cpxmc");
@@ -1797,22 +2119,22 @@ export default {
                 let pzgl = { ...user, wlsx: "项目物料" };
                 fus.copyObject(item, pzgl, wl2pzgl);
                 this.bgcx[name].data[i].pzglData = pzgl;
-                this.bgcx[name].data[i].bgjg = {
-                  type: "新增物料",
-                  bzjg: item.gccb,
-                  cglx: item.prosblx,
-                  sj: item.biaozhunjiage,
-                };
+                this.bgcx[name].data[i].matkl = pzgl.matkl;
+                // this.bgcx[name].data[i].pzglData
+                // this.bgcx[name].data[i].pzglData
+                this.bgcx[name].data[i].bgjg = { type: "新增物料", bzjg: item.gccb, cglx: item.prosblx, sj: item.biaozhunjiage, gcsyflbs: item.gcsyflbs, sbdkz: item.sbdkz, matkl: item.matkl };
               } else if (type == "bgwl_wlmc") {
-                this.bgcx[name].data[i].bgjg = {
-                  type: "配置管理",
-                  bzjg: item.gccb,
-                  cglx: item.prosblx,
-                  sj: item.biaozhunjiage,
-                  wlzcb: item.wlzcb,
-                  zcpzk: this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx],
-                };
-              } else if (type == "bgrg_xmzymc") {
+                this.bgcx[name].data[i].bgjg = { type: "配置管理", bzjg: item.gccb, cglx: item.prosblx, sj: item.biaozhunjiage, wlzcb: item.wlzcbnew, ysj: item.ysj, rksl: item.rksl, zcpzk: this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx] };
+                let wlsx = item.wlsx || "";
+                if (wlsx == '分包') {
+
+                  this.bgcx[name].data[i].bgjg = { type: "分包", je: item.fbjg, cglx: item.prosblx, sj: item.biaozhunjiage, wlzcb: item.wlzcb, enmng: item.enmng, fhsl: item.fhsl, zcpzk: this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx] };
+                }
+                if (wlsx == '项目物料' && item.wlbh == '9000000006' && (item.name == undefined || item.name == "" || item.name == null)) {
+                  this.bgcx[name].data[i].wlmc = "仪表非标物料";
+
+                }
+              } else if (type == 'bgrg_xmzymc') {
                 if (cpxs.length == 1) {
                   fus.copyObject(cpxs[0], this.bgcx[name].data[i], cpxCopy);
                 }
@@ -1832,20 +2154,20 @@ export default {
                 let pzgl = { ...user, wlsx: "项目物料" };
                 fus.copyObject(src, pzgl, wl2pzgl);
                 data.pzglData = pzgl;
-                data.bgjg = {
-                  type: "新增物料",
-                  bzjg: pzgl.bzjg,
-                  cglx: pzgl.cglx,
-                };
+                data.bgjg = { type: "新增物料", bzjg: src.gccb, cglx: src.prosblx, sj: src.biaozhunjiage, gcsyflbs: src.gcsyflbs };
               } else if (type == "bgwl_wlmc") {
-                data.bgjg = {
-                  type: "配置管理",
-                  bzjg: src.gccb,
-                  cglx: src.prosblx,
-                  sj: src.biaozhunjiage,
-                  wlzcb: src.wlzcb,
-                };
-              } else if (type == "bgrg_xmzymc") {
+                data.bgjg = { type: "配置管理", bzjg: src.gccb, cglx: src.prosblx, sj: src.biaozhunjiage, wlzcb: src.wlzcbnew, ysj: src.ysj, rksl: src.rksl };
+                let wlsx = src.wlsx || "";
+                if (wlsx == '分包') {
+
+                  this.bgcx[name].data[i].bgjg = { type: "分包", je: src.fbjg };
+                }
+                if (wlsx == '项目物料' && src.wlbh == '9000000006' && (src.name == undefined || src.name == "" || src.name == null)) {
+                  this.bgcx[name].data[i].wlmc = "仪表非标物料";
+
+                }
+
+              } else if (type == 'bgrg_xmzymc') {
                 if (cpxs.length == 1) {
                   fus.copyObject(cpxs[0], data, cpxCopy);
                 }
@@ -1873,41 +2195,6 @@ export default {
     dataInput(item, name, header) {
       let type = name + "_" + header.field;
       console.log("dataInput", type, item);
-      if(type=="bgwl_bgsl")
-      {
-        let open = fco.open();
-        let wl2pzgl=this.bgcx.bgwl.copy.wl2pzgl;
-        let xmwlid=item.id;//获取行id 
-        let werks=this.bgcx.xmxx.werks;
-        let xmid=this.bgcx.xmid;
-        let user=this.getBaseObject();
-        let srsql=`select w.STPRS_1 bzjg ,xmwl.id,
-            i.listprice  as sj ,
-            p.wlzcb as wlzcb,
-            ifnull(pro.wgplx,pro.sblx) as cglx
-            from xmwl  
-            inner join pzgl  p on p.id=xmwl.pzgl 
-            left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm !='9000000005' and pro.cpdm !='9000000006' 
-            left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ='0' and w.werks='${werks}'
-            left join pricebookitem i on i.productid = pro.id 
-            where xmwl.is_deleted=0  and xmwl.id='${xmwlid}'`;
-            open.select().from("xmwl").sql(srsql);
-
-            let wlitem=fco.getOne();
-            //查询产品线折扣
-            let xmcpxList =open.select().from("xmcpx").sql(`select name,if(zcpzk=0,60, zcpzk ) zcpzk ,htbh from xmcpx where xm = '${xmid}'`);
-                if(xmcpxList.length>0){
-                        for(let item of xmcpxList){
-                            let  htbhcpx = item.htbh+"-"+item.name;
-                            this.$set(this.bgcx.xmcpxzcpzk.data, htbhcpx, item.zcpzk);
-                        }
-                    }
-            item.bgjg={type:"配置管理",bzjg:wlitem.bzjg,cglx:wlitem.cglx,sj:wlitem.sj,wlzcb:wlitem.wlzcb,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]};
-            let pzgl={...user,wlsx:"项目物料"};
-            fus.copyObject(item,pzgl,wl2pzgl);
-            item.pzglData=pzgl;
-      }
-
       switch (type) {
         case "bgwl_bgsl": {
           let str = item.bgsl + "";
@@ -1917,6 +2204,10 @@ export default {
               item.bgsl = 0;
             }
           }
+          // let bghsl=item.sl*1+item.bgsl*1;
+          /*if(bghsl<0){
+              item.bgsl=-item.sl;
+          }*/
           item.bghsl = item.sl * 1 + item.bgsl * 1;
           break;
         }
@@ -1938,22 +2229,65 @@ export default {
       }
       this.calcBgjg();
     },
-   
+    dataBlur(item, name, header) {
+      this.console.start("dataBlur");
+      let type = name + "_" + header.field;
+      console.log("dataBlur", type, item, item[header.field]);
+      let xmid = this.bgcx.mainId;
+      let copy = this.bgcx[name].copy[header.field];
+      let list = [];
+      let select = fco.open().select();
+      // let werks=this.bgcx.xmxx.werks;
+      switch (type) {
+        //变更物料-物料名称
+        case "bgwl_wlmc": {
+          break;
+        }
+        //变更费用-费用名称
+        case "bgfy_fymc": {
+          list = select.from("fyjh").where(`xmxx='${xmid}' and is_deleted=0 and name='${item.fymc}'`).list();
+          break;
+        }
+        //变更人工-项目作业名称
+        case "bgrg_xmzymc": {
+          list = select.from("xmzy").where(`xm='${xmid}' and is_deleted=0 and name='${item.xmzymc}'`).list();
+          break;
+        }
+        //变更人工-产品线名称
+        case "bgrg_cpxmc": {
+          list = select.from("xmcpx").where(`xm='${xmid}' and is_deleted=0 and name='${item.cpxmc}'`).list();
+          break;
+        }
+      }
+      console.log("list", list)
+      if (list.length > 0) {
+        this.copyFinished(copy, type);
+        fus.copyObject(list[0], item, copy);
+      } else {
+        for (let cp of copy.fields) {
+          let cps = cp.split("@");
+          let f = cp;
+          if (cps.length > 1) {
+            f = cps[1];
+          }
+          item[f] = "";
+        }
+      }
+      //如果是变更物料，重新计算变更价格
+      if (name == "bgwl") {
+        this.calcBgjg();
+      }
+      this.console.end("dataBlur");
+    },
     copyFinished(copy, type) {
-      this.console.log("copyFinished", type);
-      let xmid = this.bgcx.detailId;
+      console.log("copyFinished", type);
+      // let xmid=this.bgcx.detailId;
       switch (type) {
         case "bgrg_xmzymc":
         case "bgrg_cpxmc": {
           copy.copied = (item) => {
             if (item.cpx != "" && item.zymc != "") {
-              fco
-                .open()
-                .select()
-                .from("rztbhz")
-                .sql(
-                  `select * from rztbhz where xmbh = '${xmid}' and zymc = '${item.zymc}' and cpx = '${item.cpx}' and is_deleted = '0' order by createdate desc limit 1`
-                );
+              fco.open().select().from("rztbhz").sql(`select (100-ifnull(ytbzb,0)-ifnull(cshtbbl,0)-ifnull(bgbl,0)) as sygzlbl from cpxzybghz where  zymc = '${item.zymc}' and xmcpx= '${item.cpx}' and is_deleted = '0' order by createdate desc limit 1`);
               let hz = fco.getOne();
               if (hz) {
                 item.sygzbl = hz.sygzlbl;
@@ -1987,57 +2321,112 @@ export default {
         }
       }
     },
+    addBgmx(type, n = 1, format = () => { }) {
+      let xmxxdqlcb = this.bgcx.xmxx.dqlcb;
+      let xmid = this.bgcx.xmxx.xmbh;
+      let ymxzbs = this.bgcx.xmxx.ymxzbs;
+
+      if ((xmxxdqlcb == '系统投运' || xmxxdqlcb == '最终验收' || xmxxdqlcb == '项目关闭' || xmxxdqlcb == '质保完成') && xmid != 'a0120235F4A1DC3eqHdW') {
+        this.warnMsg("项目投运翻牌后不允许发生成本！");
+        return;
+      }
+      if (ymxzbs == '试点项目' && type != 'bgwl') {
+        this.warnMsg("试点项目先通过SAP变更人工、费用！");
+        return;
+      }
+
+      console.log("addBgmx", type, n, typeof format);
+      //对应页签的空数据
+      let empty = this.bgcx[type].empty;
+      for (let i = 0; i < n; i++) {
+        let newData = { ...empty };
+        format(newData, i);
+        this.bgcx[type].data.push(newData);
+      }
+    },
+    //【新增物料库物料】按钮按下
+    addXmwl() {
+      let xmxxdqlcb = this.bgcx.xmxx.dqlcb;
+      let xmid = this.bgcx.xmxx.xmbh;
+
+
+
+      if ((xmxxdqlcb == '系统投运' || xmxxdqlcb == '最终验收' || xmxxdqlcb == '项目关闭' || xmxxdqlcb == '质保完成') && xmid != 'a0120235F4A1DC3eqHdW') {
+        this.warnMsg("项目投运翻牌后不允许发生成本！");
+        return;
+      }
+
+      this.bgcx.select.type = "bgwl_xmwl";
+      this.bgcx.select.header = this.bgcx.bgwl.select.xmwl.header;
+      this.bgcx.select.single = this.bgcx.bgwl.select.xmwl.single;
+      this.bgcx.select.show = true;
+      this.bgcx.select.title = this.bgcx.bgwl.select.xmwl.title;
+      this.addBgmx("bgwl", 1, (data) => {
+        data.isPzgl = true;
+      });
+      this.bgcx.bgwl.index = this.bgcx.bgwl.data.length - 1;
+    },
+    //删除明细行
+    removeBgmx(r, type) {
+      console.log("删除r：", r)
+      console.log("删除type：", type)
+      let deleteData = this.bgcx[type].data[r]
+      console.log("删除数据：", deleteData)
+      let deleteId = deleteData.id
+      console.log("删除记录ID：", deleteId)
+      if (type == 'bgrg') {
+        if (this.rgDeleteIdList.indexOf(deleteId) == -1) {
+          this.rgDeleteIdList.push(deleteId)
+        }
+      } else if (type == 'bgfy') {
+        if (this.fyDeleteIdList.indexOf(deleteId) == -1) {
+          this.fyDeleteIdList.push(deleteId)
+        }
+      } else if (type == 'bgwl') {
+        if (this.wlDeleteIdList.indexOf(deleteId) == -1) {
+          this.wlDeleteIdList.push(deleteId)
+        }
+      }
+      this.bgcx[type].data.splice(r, 1);
+      this.calcBgjg();
+    },
     doCancel() {
       fus.closeDialog("修改变更申请");
-    },
-    reset() {
-      if (fus.isLocal()) {
-        this.wzfy.base.data = [{ ...this.wzfy.base.empty }];
-        this.wzfy.fywl.data = [{ ...this.wzfy.fywl.empty }];
-        this.loadBaseData();
-      }
     },
     showBtn(name) {
       return name == "bgwl";
     },
+    //【新增分包】按钮按下
+    addFb() {
+      let ymxzbs = this.bgcx.xmxx.ymxzbs;
+      let xmxxdqlcb = this.bgcx.xmxx.dqlcb;
+      if (ymxzbs == '试点项目') {
+        this.warnMsg("试点项目先通过SAP变更增加分包！");
+        return;
+      }
+      if (xmxxdqlcb == '系统投运' || xmxxdqlcb == '最终验收' || xmxxdqlcb == '项目关闭' || xmxxdqlcb == '质保完成') {
+        this.warnMsg("项目投运翻牌后不允许发生成本！");
+        return;
+      }
+      this.bgcx.fb.show = true;
+      this.bgcx.fb.data = { ...this.bgcx.fb.empty };
+    },
     fb2bgwl(fb) {
       this.console.start("fb2bgwl");
-      let bgwl = {
-        pzglData: fb,
-        isPzgl: true,
-        bgjg: { type: "分包", je: fb.fbjg },
-      };
-      fus.copyObject(fb, bgwl, {
-        fields: [
-          "name@wlmc",
-          "sl",
-          "bgsl",
-          "bghsl",
-          "fbjg",
-          "fbsm",
-          "cgz@cgzz",
-          "zxsj",
-          "cbys",
-          "wlz",
-          "slv",
-          "wlsx",
-        ],
-      });
+      let bgwl = { pzglData: fb, isPzgl: true, bgjg: { type: "分包", je: fb.fbjg } };
+      fus.copyObject(fb, bgwl, { fields: ["name@wlmc", "sl", "bgsl", "bghsl", "fbjg", "fbsm", "cgz@cgzz", "zxsj", "cbys", "wlz", "slv", "wlsx", "bz"] })
+      bgwl.bgsl = "1";
       this.bgcx.bgwl.data.push(bgwl);
       this.console.end("fb2bgwl");
     },
+    //新增分包
     createFb() {
       let user = this.getBaseObject();
-      let fb = {
-        ...this.bgcx.fb.data,
-        ...user,
-        xmxx: this.bgcx.detailId,
-        wlsx: "分包",
-      };
+      let fb = { ...this.bgcx.fb.data, ...user, xmxx: this.bgcx.detailId, wlsx: "分包" };
       let items = this.bgcx.fb.items;
       let length = this.bgcx.fb.length;
       for (let n = 1; n <= length; n++) {
-        let item = items["f" + n];
+        let item = items['f' + n];
         if (item.required) {
           if (fb[item.field] == "") {
             this.warnMsg(item.label + "为必填项！");
@@ -2049,55 +2438,81 @@ export default {
       this.fb2bgwl(fb);
       this.calcBgjg();
     },
+    //保存配置管理（pzgl）
     savePzgl() {
       this.console.start("savePzgl");
       let items = this.bgcx.bgwl.data;
       let list = [];
+      let listNew = [];
       for (let item of items) {
         if (item.pzglData) {
-          item.pzglData.spzt = "审批中";
+          item.pzglData.spzt = '审批中';
           item.pzglData.CCObjectAPI = "pzgl";
           item.pzglData.htbh = item.htbh;
           item.pzglData.cpx = item.cpx;
           item.pzglData.wlzcb = item.wlzcb;
           item.pzglData.wlsycb = item.wlzcb;
+          item.pzglData.sjbm = item.sjbm;
+          item.pzglData.ysj = item.ysj;
+
           // item.pzglData.bgsl=item.pzglData.jhjhsj;
+          if (item.bgjg.type == '新增物料' || (item.bgjg.type == '分包' && item.bgsl > 0)) {
+            item.pzglData.sl = 0;
+            if ((item.pzglData.wlbh == '9000000005' || item.pzglData.wlbh == '9000000006') && item.fbwlmc != '' && item.fbwlmc != undefined && item.fbwlmc != null) {
+              item.pzglData.name = item.fbwlmc;
+
+            }
+
+            listNew.push(item.pzglData);
+          }
           list.push(item.pzglData);
         }
       }
       // if(list.length==0){
       //     throw "配置管理没有数据";
       // }
-      if (list.length > 0) {
-        let flag = fco.open().update("pzgl").values(list).execute();
+      if (listNew.length > 0) {
+        let flag = fco.open().insert("pzgl").values(listNew).execute();
         let result = { result: flag };
-        this.console.log("savePzgl.pzgl", list);
+        console.log("savePzgl.pzgl", listNew);
         if (result.result) {
           let i = 0;
           for (let item of items) {
             if (item.isPzgl) {
-              item.pzgl = list[i++].id;
+              item.pzgl = listNew[i++].id;
             }
           }
-          this.console.log("savePzgl.bgwl", items);
+          console.log("savePzgl.bgwl", items);
         }
         this.console.end("savePzgl");
       }
+
     },
+    //验证数据
     validate() {
       let that = this;
       return {
+        //基本页签的数据校验
         base() {
+          //表单项
           let items = that.bgcx.base.items;
+          //数据
           let data = that.bgcx.base.data;
+          //表单项数量
           let length = that.bgcx.base.length;
           that.console.log("validate.base", JSON.stringify(data));
           for (let n = 1; n <= length; n++) {
-            let item = items["f" + n];
+            //待检验的数据项
+            let item = items['f' + n];
+            //取值
             let val = data[item.field];
+            //如果是必填项给
             if (item.required) {
+              //未填
               if (val == "") {
+                //弹出报错
                 that.warnMsg(item.placeholder);
+                //切换到基本页签
                 that.bgcx.tab = "base";
                 return false;
               }
@@ -2105,22 +2520,14 @@ export default {
           }
           return true;
         },
+        //其他三个页签的明细数据校验
         bgmx(mx) {
-          let test = () => {
-            return "";
-          };
+          let test = () => { return ""; };
           let items = that.bgcx[mx].header;
           let data = that.bgcx[mx].data;
           that.console.log("validate." + mx, JSON.stringify(data));
           let title = that.bgcx[mx].label;
-          let actions = {
-            input: "输入",
-            number: "输入",
-            select: "选择",
-            search: "选择",
-            date: "选择",
-            file: "选择",
-          };
+          let actions = { input: "输入", number: "输入", select: "选择", search: "选择", date: "选择", file: "选择" };
           for (let item of items) {
             let field = item.field;
             let label = item.label;
@@ -2145,10 +2552,19 @@ export default {
             }
           }
           return true;
-        },
+        }
       };
     },
+    //【导入物料】按钮按下
     showImp() {
+
+      let xmxxdqlcb = this.bgcx.xmxx.dqlcb;
+
+      if ((xmxxdqlcb == '系统投运' || xmxxdqlcb == '最终验收' || xmxxdqlcb == '项目关闭' || xmxxdqlcb == '质保完成')) {
+        this.warnMsg("项目投运翻牌后不允许发生成本！");
+        return;
+      }
+
       let excel = this.bgcx.bgwl.excel;
       excel.show = true;
       excel.errors = [];
@@ -2156,6 +2572,7 @@ export default {
       excel.data.percent.value = 0;
       excel.data.percent.text = "正在准备导入";
     },
+    //【导入物料】选择Excel之后读取Excel
     readExcel(file) {
       let excel = this.bgcx.bgwl.excel;
       excel.errors = [];
@@ -2170,33 +2587,25 @@ export default {
         query.reset();
         for (let i = 0; i < data.list.length; i++) {
           let item = data.list[i];
-          // if(!item.wlmc){
-          //     excel.errors.push(`第${i+2}行【物料名称】不能为空。`);
-          // }
+
           if (!item.wlbm) {
             excel.errors.push(`第${i + 2}行【物料编码】不能为空。`);
           }
           if (item.pzgl) {
-            let tj = `xmxx='${xmid}' and (spzt<>'审批中' or spzt is null) and is_deleted=0 and id='${item.pzgl}'`;
-            query
-              .sql(`select * from pzgl where ${tj}`)
-              .table("pzgl")
-              .key("pzgl" + i);
+            let tj = `xmxx='${xmid}' and (spzt<>'审批中' or spzt is null) and p.is_deleted=0 and p.id='${item.pzgl}'`;
+            query.sql(`select p.*,w.SBDKZ sbdkz,w.STPRS_1 gccb,i.listprice as biaozhunjiage,ifnull(pro.wgplx,pro.sblx)  as prosblx from pzgl p  left join product pro on p.wlbh = pro.cpdm and pro.is_deleted = '0' and pro.cpdm not like '900000000%' left join  wlgc  w on w.wlmc= pro.id and w.is_deleted ="0" and w.werks='${werks}' left join pricebookitem i on i.productid = pro.id  where ${tj}`).table("pzgl").key("pzgl" + i);
           } else {
-            // if(item.wlmc&&item.wlbm){
+
             if (item.wlbm) {
-              // query.sql("select count(*) as total from product where is_deleted=0 "+
-              //     `and werks=${werks} and name='${item.wlmc}' and cpdm='${item.wlbm}'`)
-              //     .table("product").key("cp"+i);
-              query
-                .sql(
-                  "select p.*,w.STPRS_1 gccb,item.listprice as biaozhunjiage,ifnull(p.wgplx,p.sblx)  as prosblx from product p left join wlgc w on w.wlmc = p.id left join pricebookitem item on item.productid = p.id " +
-                    `where p.is_deleted=0 and ((p.sblx ='自产品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and w.werks=${werks}) or ` +
-                    `(p.sblx ='外购品' and p.wgplx ='外购品'  and w.STPRS_1!=0 and w.werks=${werks}) or (p.sblx ='外购品' and p.wgplx !='外购品' and item.listprice!=0 and` +
-                    `(p.syxhbm is null or p.syxhbm='') and w.werks=${werks}) or (p.gcsyfl = '1'  and w.STPRS_1!=0 and w.werks=${werks} )  or (P.cpdm like 'D%') )  and cpdm='${item.wlbm}'`
-                )
-                .table("product")
-                .key("cp" + i);
+
+              query.sql("select p.*,w.SBDKZ sbdkz,w.STPRS_1 gccb,item.listprice as biaozhunjiage,case gcsyfl when '1' then '外购品' else  ifnull(p.wgplx,p.sblx) end as prosblx from product p left join wlgc w on w.wlmc = p.id left join pricebookitem item on item.productid = p.id " +
+                `where p.is_deleted=0 and ((p.sblx ='自产品' and item.listprice!=0 and (p.syxhbm is null or p.syxhbm='') and w.werks=${werks}) or ` +
+                `(p.sblx ='外购品' and (p.wgplx ='外购品' or p.wgplx ='ODM/OEM')  and w.STPRS_1!=0 and w.werks=${werks}) or (p.sblx ='外购品' and p.wgplx !='外购品' and item.listprice!=0 and` +
+                `(p.syxhbm is null or p.syxhbm='') and w.werks=${werks}) or (p.gcsyfl = '1'  and w.STPRS_1!=0 and w.werks=${werks} )  or (P.cpdm like 'D%') )  and cpdm='${item.wlbm}'`
+              )
+                .table("product").key("cp" + i);
+
+
             }
           }
         }
@@ -2204,31 +2613,20 @@ export default {
         for (let i = 0; i < data.list.length; i++) {
           let item = data.list[i];
 
-          // this.$set(item, bgjg, {type:"配置管理",bzjg:item.gccb,cglx:item.prosblx,sj:item.biaozhunjiage,wlzcb:item.wlzcb,zcpzk:this.bgcx.xmcpxzcpzk.data[item.htbh + "-" + item.cpx]});
-          // if(query.result["cp"+i]&&query.result["cp"+i].one.total==0){
-          //     excel.errors.push(`第${i+2}行物料不存在。`);
-          // }
-          if (
-            query.result["cp" + i] &&
-            (query.result["cp" + i].one.id == "" ||
-              query.result["cp" + i].one.id == undefined ||
-              query.result["cp" + i].one.id == null)
-          ) {
+
+          if (query.result["cp" + i] && (query.result["cp" + i].one.id == "" || query.result["cp" + i].one.id == undefined || query.result["cp" + i].one.id == null)) {
             excel.errors.push(`第${i + 2}行物料不存在。`);
           }
-          let pzgl = query.result["pzgl" + i];
-          if (pzgl) {
-            this.$set(item, "bgjg", {
-              type: "配置管理",
-              bzjg: item.gccb,
-              cglx: item.prosblx,
-              sj: item.biaozhunjiage,
-            });
-            if (pzgl.list.length == 0) {
+          // let pzgl=query.result["pzgl"+i].one;
+          if (query.result["pzgl" + i]) {
+            let pzgl = query.result["pzgl" + i].one;
+            this.$set(item, "bgjg", { type: "配置管理", bzjg: pzgl.gccb, cglx: pzgl.prosblx, sj: pzgl.biaozhunjiage });
+            if (pzgl.id == "" || pzgl.id == undefined || pzgl.id == null) {
               excel.errors.push(`第${i + 2}行配置管理与当前项目不匹配。`);
+
             } else {
               let wl1 = item.wlmc + item.wlbm;
-              let wl2 = pzgl.one.name + pzgl.one.wlbh;
+              let wl2 = pzgl.name + pzgl.wlbh;
               if (wl1 != wl2) {
                 excel.errors.push(`第${i + 2}行物料信息与配置管理ID不匹配。`);
               }
@@ -2238,24 +2636,16 @@ export default {
             item.wlsx = "项目物料";
             item.wlmc = query.result["cp" + i].one.name;
             this.$set(item, "isPzgl", true);
-            this.$set(item, "bgjg", {
-              type: "新增物料",
-              bzjg: query.result["cp" + i].one.gccb,
-              cglx: query.result["cp" + i].one.prosblx,
-              sj: query.result["cp" + i].one.biaozhunjiage,
-            });
+            this.$set(item, "bgjg", { type: "新增物料", bzjg: query.result["cp" + i].one.gccb, cglx: query.result["cp" + i].one.prosblx, sj: query.result["cp" + i].one.biaozhunjiage });
             this.$set(item, "pzglData", {
-              wlsx: "项目物料",
-              name: query.result["cp" + i].one.name,
-              cglx: query.result["cp" + i].one.prosblx,
-              wlbh: query.result["cp" + i].one.cpdm,
-              dw: query.result["cp" + i].one.vrkme,
-              jhjhsj: query.result["cp" + i].one.cgzq,
-              gg: query.result["cp" + i].one.groes,
-              shsj: query.result["cp" + i].one.webaz,
+              wlsx: "项目物料", name: query.result["cp" + i].one.name, cglx: query.result["cp" + i].one.prosblx, matkl: query.result["cp" + i].one.matkk,
+              wlbh: query.result["cp" + i].one.cpdm, dw: query.result["cp" + i].one.vrkme,
+              jhjhsj: query.result["cp" + i].one.cgzq, gg: query.result["cp" + i].one.groes, shsj: query.result["cp" + i].one.webaz
             });
+
           }
         }
+
       };
       let end = () => {
         if (excel.errors.length == 0) {
@@ -2272,43 +2662,63 @@ export default {
       let warn = (msg) => {
         excel.errors.push(msg);
       };
-      fus
-        .excelToJson(file)
-        .headers(headers)
-        .data(data)
-        .execute([validate, end], warn);
+      fus.excelToJson(file).headers(headers).data(data).execute([validate, end], warn);
     },
+    //【导入物料】【下载模板】按钮按下，触发模板下载
     downTemp() {
       let xmid = this.bgcx.xmxx.xmbh;
       let query = fco.open2.query;
-      let columns = this.bgcx.bgwl.copy.wlmc.fields.join();
-      columns = columns.replaceAll("@", " as ");
-      query
-        .sql(
-          `select ${columns} from pzgl where xmxx='${xmid}' and (spzt<>'审批中' or spzt is null) and is_deleted=0 and wlsx='项目物料' `
-        )
-        .table("pzgl")
-        .key("pzgl")
-        .reset();
+      // let columns=this.bgcx.bgwl.copy.wlmc.fields.join();
+      // columns=columns.replaceAll("@"," as ");
+      query.sql(`select id ,sl,name,wlbh from pzgl where xmxx='${xmid}' and (spzt<>'审批中' or spzt is null) and is_deleted=0 and wlsx='项目物料' and sl <> 0 `)
+        .table("pzgl").key("pzgl").reset();
       query.execute();
-
+      let list = query.result.pzgl.list;
       // list=[];
       let data = [];
       let headers = this.bgcx.bgwl.excel.headers;
-      let obj = {};
-      for (let head of headers) {
-        // obj[head.label] = item[head.field];
-        obj[head.label] = "";
+      headers = [
+        {
+          field: "id",
+          label: "配置管理ID",
+        },
+        {
+          field: "wlbh",
+          label: "物料编码",
+        },
+        {
+          field: "name",
+          label: "物料名称",
+        },
+        {
+          field: "sl",
+          label: "数量",
+        },
+        {
+          field: "bgsl",
+          label: "变更数量",
+        },
+
+      ];
+      for (let item of list) {
+        let obj = {};
+        for (let head of headers) {
+          obj[head.label] = item[head.field];
+          // obj[head.label] = "";
+
+        }
+        data.push(obj);
+        // break;
       }
-      data.push(obj);
       let sheets = [
         {
           name: "变更物料模板",
           data: data,
-        },
+        }
       ];
       fus.excel("变更物料模板").sheets(sheets).exp();
     },
+    //【导入物料】窗口点击【确定】
     impBgwl() {
       let excel = this.bgcx.bgwl.excel;
       if (excel.errors.length > 0) {
@@ -2324,156 +2734,275 @@ export default {
         }
       }
     },
+    //计算变更价格
     calcBgjg() {
+
       let price = { value: 0 };
       let bgwl = this.bgcx.bgwl.data;
+      let wgpzj = 0;
+      let zcpzj = 0;
+      //先计算自产换外购还是外购换资产
+
+      for (let wl of bgwl) {
+
+        console.log("====>" + wl.bgjg)
+        if (wl.bgjg) {
+          let cglx = wl.bgjg.cglx || "外购品";
+          let bgsl = wl.bgsl;
+          let wlbm9005 = wl.wlbm;
+          let sj = wl.bgjg.sj || 0;
+          let bzjg = wl.bgjg.bzjg || 0;
+          let wlzcb = wl.wlzcb || 0;
+          let wlsx = wl.wlsx;
+          let matkl = wl.matkl;
+
+          if (cglx != "外购品" && cglx != "ODM/OEM") {
+            cglx = "自产品";
+
+          } else {
+            cglx = "外购品";
+
+          }
+
+          if (wlbm9005 == "3200020269" || wlbm9005 == "3200022191" || wlbm9005 == "3200011843") {
+            cglx = "外购品";
+
+          }
+
+          if (this.istxysj(wlbm9005, matkl) && wl.ysj != null && wl.ysj != undefined && wl.ysj != "" && wl.ysj != "0.0" && wl.ysj != "0" && wl.ysj != "0.00") {
+            bzjg = wl.ysj / 1.13;
+            wl.bgjg.bzjg = wl.ysj / 1.13;
+          }
+
+          if (wlbm9005 == "3200058064") {
+            cglx = "自产品";
+            sj = 2500;
+            wl.bgjg.sj = 2500;
+          }
+
+          if ("项目物料" == wlsx) {
+            if ("自产品" == cglx && sj > 0) {
+              zcpzj = zcpzj + bgsl * sj * 1;
+              console.log("自产品物料" + wlbm9005 + "&" + bgsl * sj * 1);
+            }
+            else {
+              wgpzj = wgpzj + bgsl * bzjg * 1;
+              console.log("外购品物料" + wlbm9005 + "&" + bgsl * bzjg * 1);
+            }
+
+            if (wlbm9005 == "9000000005" || wlbm9005 == "9000000006") {
+              //外部采购：取标准价
+              wgpzj = wgpzj + wlzcb * bgsl * 1;
+            }
+
+
+          }
+          if ("分包" == wlsx) {
+            let je = wl.bgjg.je || 0;
+            if (wgpzj.bgsl == 0) {
+              let fbbgje = wl.fbbgje || 0;
+              wgpzj = wgpzj + Number(fbbgje);
+            } else {
+              wgpzj = wgpzj + bgsl * je * 1;
+            }
+
+
+          }
+
+        }
+      }
+
+      console.log("外购品总计=" + wgpzj + "；自产品总计=" + zcpzj);
       for (let wl of bgwl) {
         if (wl.bgjg) {
           // calcBgwl(wl.bgjg,price);
           // console.log("calcBgjg.bgwl",wl.bgjg,price);
-          console.log(
-            "calcBgjg.calcBgwl",
-            JSON.stringify(wl.bgjg),
-            price.value
-          );
-          
+          console.log("calcBgjg.calcBgwl", JSON.stringify(wl.bgjg), price.value);
+          let type = wl.bgjg.type;
           let cglx = wl.bgjg.cglx || "外购品";
-          if (cglx != "外购品") {
+          if (cglx != "外购品" && cglx != "ODM/OEM") {
             cglx = "自产品";
+          } else {
+            cglx = "外购品"
           }
 
           let bgsl = wl.bgsl;
           let wlbm9005 = wl.wlbm;
           let sj = wl.bgjg.sj || 0;
           //   let cpxzpczk=wl.bgjg.zcpzk||60;
-          let cpxzcpzk =
-            this.bgcx.xmcpxzcpzk.data[wl.htbh + "-" + wl.cpx] || 60;
+          let cpxzcpzk = this.bgcx.xmcpxzcpzk.data[wl.htbh + '-' + wl.cpx] || 60;
+          if (type == "新增物料") {
             if (cglx) {
               let bzjg = wl.bgjg.bzjg || 0;
-              let wlzcb = wl.bgjg.wlzcb || 0;
+              let wlzcb = wl.wlzcb || 0;
+              if (wlbm9005 == "3200020269" || wlbm9005 == "3200022191" || wlbm9005 == "3200011843") {
+                cglx = "外购品";
+
+              }
+
+
               if (cglx == "自产品") {
                 //判断采购类型（cglx）,自制生产：标准价*60%
+                if (cpxzcpzk > 100) {
+                  cpxzcpzk = 100;
+                }
+
+                if (zcpzj >= 0 && wgpzj >= 0) {
+                  if (cpxzcpzk < 60) {
+                    cpxzcpzk = 60;
+                  }
+
+                  if (cpxzcpzk > 100) {
+                    cpxzcpzk = 100;
+                  }
+                } else if (zcpzj <= 0 && wgpzj <= 0) {
+                  if (cpxzcpzk > 60 || cpxzcpzk < 0) {
+                    cpxzcpzk = 60;
+                  }
+
+                } else if (zcpzj < 0 && wgpzj > 0) {
+                  if (cpxzcpzk > 60 || cpxzcpzk < 0) {
+                    cpxzcpzk = 60;
+                  }
+
+                }
+                else if (zcpzj > 0 && wgpzj < 0) {
+                  if (cpxzcpzk < 60) {
+                    cpxzcpzk = 60;
+                  }
+
+                  if (cpxzcpzk > 100) {
+                    cpxzcpzk = 100;
+                  }
+
+                }
+
+                price.value += sj * cpxzcpzk * bgsl / 100
+
+                console.log("自产品=" + wlbm9005, sj * cpxzcpzk * bgsl / 100);
+              } else if (cglx == "外购品" && wlbm9005 != "9000000005" && wlbm9005 != "9000000006") {
+                //外部采购：取标准价
+                price.value += bzjg * bgsl;
+                console.log("外购品=" + wlbm9005, bzjg * bgsl);
+              } else if (wlbm9005 == "9000000005" || wlbm9005 == "9000000006") {
+                //外部采购：取标准价
+                price.value += wlzcb * bgsl;
+              }
+              else if (type == "分包") {
+                let je = wl.bgjg.je || 0;
+                price.value += je * 1;
+              }
+            }
+          } else if (type == "配置管理") {
+            if (cglx) {
+              let bzjg = wl.bgjg.bzjg || 0;
+
+              let wlzcb = wl.bgjg.wlzcb || 0;
+              if (wlbm9005 == "3200020269" || wlbm9005 == "3200022191" || wlbm9005 == "3200011843") {
+                cglx = "外购品";
+
+              }
+
+              if (cglx == "自产品") {
                 if (sj == 0) {
                   sj = wl.bgjg.bzjg || 0;
                 }
 
-                price.value += (sj * cpxzcpzk * bgsl) / 100;
-              } else if (cglx == "外购品" && wlbm9005 != "9000000005") {
+                if (zcpzj >= 0 && wgpzj >= 0) {
+                  if (cpxzcpzk < 60) {
+                    cpxzcpzk = 60;
+                  }
+
+                  if (cpxzcpzk > 100) {
+                    cpxzcpzk = 100;
+                  }
+                } else if (zcpzj <= 0 && wgpzj <= 0) {
+                  if (cpxzcpzk > 60 || cpxzcpzk < 0) {
+                    cpxzcpzk = 60;
+                  }
+
+                } else if (zcpzj < 0 && wgpzj > 0) {
+                  if (cpxzcpzk > 60 || cpxzcpzk < 0) {
+                    cpxzcpzk = 60;
+                  }
+
+                }
+                else if (zcpzj > 0 && wgpzj < 0) {
+                  if (cpxzcpzk < 60) {
+                    cpxzcpzk = 60;
+                  }
+
+                  if (cpxzcpzk > 100) {
+                    cpxzcpzk = 100;
+                  }
+
+                }
+
+
+                price.value += sj * cpxzcpzk * bgsl / 100
+                console.log("自产品=" + wlbm9005, sj * cpxzcpzk * bgsl / 100);
+                // console.log(row)
+              } else if (cglx == "外购品" && wlbm9005 != "9000000005" && wlbm9005 != "9000000006") {
                 //外部采购：取标准价
                 price.value += bzjg * bgsl;
-              } else if (wlbm9005 == "9000000005") {
+                console.log("外购品=" + wlbm9005, bzjg * bgsl);
+              } else if (wlbm9005 == "9000000005" || wlbm9005 == "9000000006") {
                 //外部采购：取标准价
                 price.value += wlzcb * bgsl;
               }
             }
-          
+          } else if (type == "分包") {
+            let je = wl.bgjg.je || 0;
+
+
+            if (bgsl == 0 || bgsl == "0") {
+              let fbbgje = wl.fbbgje || 0;
+
+              price.value += Number(fbbgje);
+
+            } else {
+
+              price.value += je * bgsl;
+
+            }
+
+          }
         }
       }
+      // 变更费用
       let bgfy = this.bgcx.bgfy.data;
       for (let fy of bgfy) {
         price.value += fy.bged * 1;
-        this.console.log("calcBgjg.bgfy", price);
+        console.log("calcBgjg.bgfy", price);
       }
       let calcBgrg = (rg, price) => {
         let zyzb = (rg.zyzb || 0) * 1;
         let cpxcb = (rg.cpxyjzcb || 0) * 1;
         let bgbl = rg.bggzbl * 1;
-        price.value += (zyzb * cpxcb * bgbl) / 100 / 100;
+        price.value += (zyzb * cpxcb * bgbl / 100 / 100);
         console.log("calcBgjg.bgrg", `${zyzb}*${cpxcb}*${bgbl}`, price);
       };
+      // 变更人工
       let bgrg = this.bgcx.bgrg.data;
       for (let rg of bgrg) {
         calcBgrg(rg, price);
       }
-      let value = "成本不变";
+      let value = "核价不变";
       if (price.value < 0) {
-        value = "成本降低";
+        value = "核价降低";
       } else if (price.value > 0) {
-        value = "成本增加";
+        value = "核价增加";
       }
-       console.log("calcBgjg.bgjg", price.value, value);
+      console.log("总计=" + price.value);
+      console.log("calcBgjg.bgjg", price.value, value);
       this.bgcx.bgjg = value;
     },
-
-    doUpdate() {
-      this.console.warn("doUpdate");
-      let fcs = this.changeFcs();
-      let bgcx = this.bgcx.base.data;
-      let detailId = fus.getDetailId();
-
-      let res = fcs.update("bgcx", [bgcx]);
-      fcs.cqlQuery(
-        "bgcx",
-        "update bgcx set bgyy='" +
-          bgcx.bgyy +
-          "',bgyysm='" +
-          bgcx.bgyysm +
-          "' where id='" +
-          detailId +
-          "'"
-      );
-      console.log("修改基本信息完成，res:" + res);
-      //   if (!res.result) {
-      //     this.errorMsg("变更查询基本信息提交失败：" + res.returnInfo);
-      //     return false;
-      //   }
-//项目物料
-      let bgwl = this.bgcx.bgwl.data;
-      this.console.log("获取到的物料数据：" + bgwl);
-      let updateswl = [];
-      for (let wl of bgwl) {
-        wl.sl = wl.bghsl;
-        if (wl.id) {
-          updateswl.push(wl);
-        }
-      }
-      if (updateswl.length > 0) {
-        res = fcs.update("xmwl", updateswl);
-        if (!res.result) {
-          this.errorMsg("物料修改失败：" + res.returnInfo);
-          return false;
-        }
-      }
-//项目人工
-      let bgrg = this.bgcx.bgrg.data;
-      let updatesrg = [];
-      for (let rg of bgrg) {
-        if (rg.id) {
-          updatesrg.push(rg);
-        }
-      }
-      if (updatesrg.length > 0) {
-        res = fcs.update("xmrg", updatesrg);
-        if (!res.result) {
-          this.errorMsg("人工修改失败：" + res.returnInfo);
-          return false;
-        }
-      }
-//项目费用
-      let bgfy = this.bgcx.bgfy.data;
-      let updatesfy = [];
-      for (let fy of bgfy) {
-        if (fy.id) {
-            updatesfy.push(fy);
-        }
-      }
-      if (updatesfy.length > 0) {
-        res = fcs.update("xmfy", updatesfy);
-        if (!res.result) {
-          this.errorMsg("费用修改失败：" + res.returnInfo);
-          return false;
-        }
-      }
-
-      this.successMsg("提交成功！");
-      fus.refreshList();
-      this.doCancel();
-      this.reset();
-    },
+    //保存变更查询
     saveBgcx() {
+      console.log("[saveBgcx]执行")
       //fco.beginTest();
       this.console.start("saveBgcx");
-      //设置所有人
+      //设置所有人、创建人、最后修改人
       let insert = this.getBaseObject();
       let xmxx = this.bgcx.xmxx;
       let setOwner = (list) => {
@@ -2484,143 +3013,436 @@ export default {
           fus.copyObject(xmxx, item, { fields: ["xmxx@xmbh", "xmmc"] });
         }
       };
+      //==========
       //保存变更查询
+      //==========
       let bgcx = this.bgcx.base.data;
       setOwner([bgcx]);
       bgcx.CCObjectAPI = "bgcx";
-      let flag = fco.open().update("bgcx").value(bgcx).execute();
+      console.log("saveBgcx.base", bgcx);
+      // let flag = fco.open().update("bgcx").values(bgcx).execute()
+      // let flag = fco.open().update("bgcx").values(bgcx).execute()
+      let flag = fco.open().update("bgcx").set().list([bgcx]).execute();
+      console.log("更新变更查询结果：", flag)
+      // let flag = fco.open().update("pzgl").set().list(spz).execute(true)
       let result = { result: flag };
-      this.console.log("saveBgcx.base", bgcx);
       if (!result.result) {
         this.errorMsg("保存基本信息失败" + this.formatMsg(result.returnInfo));
         return false;
       }
       //保存变更人工
       let bgrg = this.bgcx.bgrg.data;
-      this.console.log("saveBgcx.bgrg", bgrg.length);
+      console.log("saveBgcx.bgrg", bgrg.length);
       if (bgrg.length > 0) {
+        let insertList = []
+        let updateList = []
         setOwner(bgrg);
         for (let rg of bgrg) {
           rg.cb = bgcx.id;
           rg.CCObjectAPI = "xmrg";
+          if (!rg.id) {
+            //需要新增的人工
+            insertList.push(rg)
+          } else {
+            //需要更新的人工
+            updateList.push(rg)
+          }
         }
-        result = { result: fco.open().update("xmrg").values(bgrg).execute() };
-        this.console.log("saveBgcx.bgrg", bgrg);
-        if (!result.result) {
-          this.errorMsg("保存变更人工失败" + this.formatMsg(result.returnInfo));
-          return false;
+        console.log("需要新增的人工：", insertList)
+        console.log("需要更新的人工：", updateList)
+        if (insertList.length > 0) {
+          let insertFlag = fco.open().insert("xmrg").values(insertList).execute();
+          console.log("新增人工Flag：", insertFlag)
+          if (!insertFlag) {
+            this.errorMsg("新增变更人工失败");
+            return false;
+          }
+        }
+
+        if (updateList.length > 0) {
+          let updateFlag = fco.open().update("xmrg").set().list(updateList).execute();
+          console.log("更新人工Flag：", updateFlag)
+          if (!updateFlag) {
+            this.errorMsg("更新变更人工失败");
+            return false;
+          }
         }
       }
       //保存变更费用
       let bgfy = this.bgcx.bgfy.data;
-      this.console.log("saveBgcx.bgfy", bgfy.length);
+      console.log("saveBgcx.bgfy", bgfy.length);
       if (bgfy.length > 0) {
+        let insertList = []
+        let updateList = []
         setOwner(bgfy);
         for (let fy of bgfy) {
           fy.cbbg = bgcx.id;
           fy.CCObjectAPI = "xmfy";
+          if (!fy.id) {
+            //需要新增的费用
+            insertList.push(fy)
+          } else {
+            //需要更新的费用
+            updateList.push(fy)
+          }
         }
-        result = { result: fco.open().update("xmfy").values(bgfy).execute() };
-        this.console.log("saveBgcx.bgfy", bgfy);
-        if (!result.result) {
-          this.errorMsg("保存变更费用失败" + this.formatMsg(result.returnInfo));
-          return false;
+        console.log("需要新增的费用：", insertList)
+        console.log("需要更新的费用：", updateList)
+        if (insertList.length > 0) {
+          let insertFlag = fco.open().insert("xmfy").values(insertList).execute();
+          console.log("新增费用Flag：", insertFlag)
+          if (!insertFlag) {
+            this.errorMsg("新增变更费用失败");
+            return false;
+          }
+        }
+
+        if (updateList.length > 0) {
+          let updateFlag = fco.open().update("xmfy").set().list(updateList).execute();
+          console.log("更新费用Flag：", updateFlag)
+          if (!updateFlag) {
+            this.errorMsg("更新变更费用失败");
+            return false;
+          }
         }
       }
       //保存变更物料
       let bgwl = this.bgcx.bgwl.data;
-      this.console.log("saveBgcx.bgwl", bgwl.length);
+      console.log("saveBgcx.bgwl", bgwl.length);
       if (bgwl.length > 0) {
+        let insertList = []
+        let updateList = []
         setOwner(bgwl);
         for (let wl of bgwl) {
           wl.bgcx = bgcx.id;
           wl.CCObjectAPI = "xmwl";
+          if (!wl.id) {
+            //需要新增的人工
+            insertList.push(wl)
+          } else {
+            //需要更新的人工
+            updateList.push(wl)
+          }
         }
         this.savePzgl();
-        result = { result: fco.open().update("xmwl").values(bgwl).execute() };
-        this.console.log("saveBgcx.bgwl", bgwl);
-        if (!result.result) {
-          this.errorMsg("保存变更物料失败" + this.formatMsg(result.returnInfo));
-          return false;
-        } else {
-          let spz = [];
-          for (let item of bgwl) {
-            if (item.pzgl) {
-              spz.push({
-                id: item.pzgl,
-                spzt: "审批中",
-                bgsl: item.bgsl,
-                CCObjectAPI: "pzgl",
-              });
-            }
+
+        console.log("需要新增的物料：", insertList)
+        console.log("需要更新的物料：", updateList)
+        if (insertList.length > 0) {
+          let insertFlag = fco.open().insert("xmwl").values(insertList).execute();
+          console.log("新增物料Flag：", insertFlag)
+          if (!insertFlag) {
+            this.errorMsg("新增变更物料失败");
+            return false;
           }
-          fco.open().update("pzgl").set().list(spz).execute(true);
         }
+        if (updateList.length > 0) {
+          let updateFlag = fco.open().update("xmwl").set().list(updateList).execute();
+          console.log("更新物料Flag：", updateFlag)
+          if (!updateFlag) {
+            this.errorMsg("更新变更物料失败");
+            return false;
+          }
+        }
+        let spz = [];
+        for (let item of bgwl) {
+          if (item.pzgl) {
+            spz.push({ id: item.pzgl, spzt: "审批中", bgsl: item.bgsl, CCObjectAPI: "pzgl" });
+          }
+        }
+        fco.open().update("pzgl").set().list(spz).execute(true);
+        // let flag = fco.open().update("xmwl").set().list(bgwl).execute();
+        // let result = { result: flag };
+        // console.log("保存变更费用结果", flag);
+        // if (!result.result) {
+        //   this.errorMsg("保存变更物料失败" + this.formatMsg(result.returnInfo));
+        //   return false;
+        // } else {
+
+        // }
       }
-      this.console.end("saveBgcx");
+      // this.console.end("saveBgcx");
       //fco.endTest();
-      return true;
+      //最后执行删除操作
+      console.log("this.rgDeleteIdList.length > 0", this.rgDeleteIdList.length > 0)
+      console.log("this.fyDeleteIdList.length > 0", this.fyDeleteIdList.length > 0)
+      console.log("this.wlDeleteIdList.length > 0", this.wlDeleteIdList.length > 0)
+      if (this.rgDeleteIdList.length > 0) {
+        let rgDeleteResult = fco.open().delete("xmrg").ids(this.rgDeleteIdList).execute()
+        console.log("变更人工删除结果：", rgDeleteResult)
+      }
+      if (this.fyDeleteIdList.length > 0) {
+        let fyDeleteResult = fco.open().delete("xmfy").ids(this.fyDeleteIdList).execute()
+        console.log("变更费用删除结果：", fyDeleteResult)
+      }
+      if (this.wlDeleteIdList.length > 0) {
+        let wlDeleteResult = fco.open().delete("xmwl").ids(this.wlDeleteIdList).execute()
+        console.log("变更物料删除结果：", wlDeleteResult)
+      }
+      return false;
     },
+    //【提交审批】按钮按下
     doApproval() {
       this.isButtonDisabled = true;
+      //基本信息页签校验
       let flag = this.validate().base();
       if (!flag) {
+        //基本信息页校验失败
         this.isButtonDisabled = false;
         return;
       }
-
+      //各个页签的数据校验
       let checks = ["bgrg", "bgfy", "bgwl"];
       for (let item of checks) {
         flag = this.validate().bgmx(item);
         if (!flag) {
+          //校验失败
           this.isButtonDisabled = false;
           return;
         }
       }
+      console.log("====所有页签数据校验成功====")
+      //查询当前项目下正在审批的变更物料
+      let queryBgwl = `SELECT
+                          pzgl 
+                        FROM
+                          xmwl 
+                        WHERE
+                          is_deleted = 0 
+                          AND bgcx IN (
+                          SELECT
+                            id 
+                          FROM
+                            bgcx 
+                          WHERE
+                            is_deleted = 0 
+                            AND xmbh = '${this.bgcx.mainId}' 
+                          AND bgdzt = '审批中' 
+                          )`
+      console.log("查询当前项目下正在审批的变更物料:", queryBgwl)
+      fco.open().select().from("xmxx").sql(queryBgwl);
+      let queryBgwlResult = fco.getList();
+      console.log("获取物料ID列表：", queryBgwlResult);
+      let idList = []
+      queryBgwlResult.forEach(item => {
+        idList.push(item.pzgl)
+      })
+      console.log("idList:", idList)
+
+      console.log("物料页签数据：", this.bgcx.bgwl.data)
+      if (this.bgcx.bgwl.data.length > 0) {
+        let s = ""
+        for (let index = 0; index < this.bgcx.bgwl.data.length; index++) {
+          const element = this.bgcx.bgwl.data[index];
+          if (idList.indexOf(element.pzgl) != -1) {
+            s += ',' + element.wlmc
+          }
+        }
+        if (s.length > 0) {
+          this.warnMsg(`以下物料存在正在审批的变更物料记录，请检查：${s.substring(1)}`);
+          return;
+        }
+      }
+      //===========
+      //处理变更物料
+      //===========
+      let bgwl = this.bgcx.bgwl.data;
+      console.log("保存变更物料数据：", bgwl);
+      if (bgwl.length > 0) {
+        let hang = 0;
+        for (let wl of bgwl) {
+          let wlfhsl = wl.fhsl || 0;
+          let wlsl = wl.sl;
+          let wlenmng = wl.enmng || 0;
+          let wlbghsl = wl.bghsl;
+          hang = hang + 1;
+          if (wlsl > 0) {
+            if (wlenmng > 0) {
+              if (wlbghsl < wlenmng) {
+                this.isButtonDisabled = false;
+                this.warnMsg("第" + hang + "行，变更后数量不允许小于提货数量");
+
+                return;
+
+              } else if (wlbghsl < wlfhsl) {
+                this.isButtonDisabled = false;
+                this.warnMsg("第" + hang + "行，变更后数量不允许小于申请发货数量，变更先修改发运计划。");
+                return;
+
+              }
+
+            } else {
+              if (wlbghsl < wlfhsl && wlfhsl > 0) {
+                this.isButtonDisabled = false;
+                this.warnMsg("第" + hang + "行，变更后数量不允许小于申请发货数量，变更先修改发运计划。");
+                return;
+              }
+            }
+
+            if (wlbghsl < 0) {
+              this.isButtonDisabled = false;
+              this.warnMsg("第" + hang + "行，变更数量后数量不能小于0，系统不允许直接从正数物资修改为负数物资。");
+              return;
+            }
+
+          }
+
+          if (wlsl < 0 && wlbghsl > 0) {
+            this.isButtonDisabled = false;
+            this.warnMsg("第" + hang + "行，变更数量后数量不能大于0，系统不允许直接从负数物资修改为正数物资。");
+            return;
+          }
+
+          if (wlsl == 0 && this.istxysj(wl.wlbm, wl.matkl) && (wl.ysj == undefined || wl.ysj < 0.01 || wl.ysj == "")) {
+            this.isButtonDisabled = false;
+            this.warnMsg("第" + hang + "行，必须正确填写预算价。");
+            return;
+          }
+          console.log("wl.bgjg:", wl.bgjg)
+          if (wl.bgjg) {
+            let wlwlsx = wl.bgjg.type || "";
+            console.log("wlwlsx:", wlwlsx)
+            if (wlwlsx == '分包') {
+              if (wlsl > 0 && wlbghsl < 0) {
+                this.isButtonDisabled = false;
+                this.warnMsg("第" + hang + "行，分包变更后数量不允许小于0。");
+                return;
+              }
+              if (wlsl > 0 && wlbghsl > 1) {
+                this.isButtonDisabled = false;
+                this.warnMsg("第" + hang + "行，分包变更后数量不允许大于0。");
+                return;
+              }
+              let fbbgje = wl.fbbgje || 0;
+              if (wlsl > 0 && wlbghsl == 1 && fbbgje == 0) {
+                this.isButtonDisabled = false;
+                this.warnMsg("第" + hang + "行，分包变更数量为0时，必须填写分包变更金额。");
+                return;
+              }
+              let rksl = wl.rksl || 0;
+              if (wlsl > 0 && wlbghsl == 1) {
+                let fbjg = wl.bgjg.je || 0;
+                let yrkje = Number(fbjg) * Number(rksl);
+                let bghje = Number(fbjg) + Number(fbbgje);
+                if (yrkje > bghje) {
+                  this.warnMsg("第" + hang + "行，分包变更后金额(" + bghje + ")，必须大于已入库金额(" + yrkje + ")。");
+                  this.isButtonDisabled = false;
+                  return;
+                }
+
+              }
+
+              if (wlsl > 0 && wlbghsl == 0) {
+                if (rksl > 0) {
+                  this.warnMsg("第" + hang + "行，已生成采购订单并办理部分入库数据，不允许直接变更删除。");
+                  this.isButtonDisabled = false;
+                  return;
+                }
+
+              }
+
+              // if(wlsl >0 && wlbghsl == 0 )
+              // {
+
+              //     this.warnMsg("第"+hang+"行，已生成采购订单，不允许直接变更删除。");
+              //     this.isButtonDisabled = false;
+              //     return ;
+
+
+              // }
+
+            }
+
+            if (wlwlsx !== '分包' && wlsl == wlbghsl) {
+              this.isButtonDisabled = false;
+              this.warnMsg("第" + hang + "行，变更数量未能为0。");
+              return;
+            }
+          }
+        }
+      }
       this.bgcx.loading = true;
       //fcs.beginTest();
-      if (this.doUpdate()) {
+      //执行保存
+      if (this.saveBgcx()) {
+        //变更查询
         let id = this.bgcx.base.data.id;
-        let flag = fco
-          .callJava()
-          .class("bgcxUtil")
-          .method("submitBeforeMethod")
-          .params()
-          .string(id)
-          .send();
-        if (flag) {
+        console.log("保存成功，开始提交审批，变更查询ID：", id)
+        let flag = fco.callJava().class("bgcxUtil").method("submitBeforeMethod").params().string(id).send();
+        console.log("提交审批结果：", flag)
+        if (flag.result) {
           this.successMsg("提交审批成功！");
-          this.doCancel();
+          // this.doCancel();
           this.bgcx.loading = false;
           this.isButtonDisabled = false;
           fus.refreshList();
+          window.location.reload();
         } else {
-          let err = (msg) => {
+          let err = msg => {
             this.errorMsg("提交审批失败" + this.formatMsg(msg));
           };
           fco.msg(err);
           this.bgcx.loading = false;
+
         }
       }
       fco.open().log().save();
     },
-
-    cpxOptions(row) {
-      console.log(row);
-      let xmid = this.bgcx.detailId;
-      let cpxList = fco
-        .open()
-        .select()
-        .from("xmcpx")
-        .sql(
-          `select * from xmcpx where xm = '${xmid}' and htbh = '${row.htbh}' and is_deleted = 0`
-        );
-      let cpxOptions = [];
-      for (let i in cpxList) {
-        console.log(cpxList[i].name);
-        cpxOptions.push(cpxList[i].name);
+    fbmc2fblx() {
+      let fb = this.bgcx.fb.data;
+      let xmfbf = {
+        "安装施工分包": "项目分包费",
+        "维修分包": "项目分包费",
+        "服务分包": "项目分包费",
+        "工程设计分包": "项目分包费"
+      };
+      if (xmfbf[fb.name]) {
+        fb.wlz = "项目分包费";
+      } else {
+        fb.wlz = "项目分包料";
       }
-      return cpxOptions;
+    },
+    dataChange(name, header, data) {
+      console.log(`【新增分包】参数改变 组件名：${name} 表头：${header.label} 数据：`, data)
+      let type = name + "_" + header.field;
+      let value = data[header.field];
+      console.log("dataChange", type, value);
+      if (type == "fb_name") {
+        let items = this.bgcx.fb.items;
+        for (let f in items) {
+          if (items[f].field == "fbsm") {
+            items[f].required = value.indexOf("关联交易") == -1;
+          }
+        }
+        this.fbmc2fblx();
+      }
+    },
+    //变更物料-产品线下拉选项
+    cpxOptions(row) {
+      console.log("[cpxOptions]", row.id)
+      console.log("[cpxOptions]", row.htbh)
+      if (row.htbh) {
+        let xmid = this.bgcx.mainId;
+        console.log("[xmid]", xmid)
+        let sql = `SELECT 
+                    name 
+                  FROM
+                    xmcpx 
+                  WHERE
+                    xm = '${xmid}' 
+                    AND htbh = '${row.htbh}' 
+                    AND is_deleted = 0`
+        let cpxList = fco.open().select().from("xmcpx").sql(sql);
+        console.log("[cpxList]", cpxList)
+        let cpxOptions = [];
+        for (let i in cpxList) {
+          console.log(cpxList[i].name)
+          if (cpxOptions.indexOf(cpxList[i].name) == -1) {
+            cpxOptions.push(cpxList[i].name)
+          }
+        }
+        return cpxOptions;
+      }
     },
     formatMsg(msg) {
       let str = "";
@@ -2629,6 +3451,7 @@ export default {
       }
       return str;
     },
+    //获取一个基础的对象
     getBaseObject(type = "insert") {
       let userId = this.bgcx.userId;
       if (type == "update") {
@@ -2637,45 +3460,63 @@ export default {
       return { ownerid: userId, createbyid: userId, lastmodifybyid: userId };
     },
     testLog() {
+      console.log("========>[testLog]开始执行")
       let location = top.location;
+      console.log("location:", location)
       if (location.hostname == "localhost") {
         this.console = console;
-        this.console.start = (m) => {
+        this.console.start = m => {
           this.console.warn("<=============start " + m);
         };
-        this.console.end = (m) => {
+        this.console.end = m => {
           this.console.warn(m + " end=============>");
         };
         this.test.show = true;
       }
       window.fengerVue = this;
+      console.log("========>[testLog]执行完毕")
     },
     warnMsg(msg) {
       this.$message({
         message: msg,
-        type: "warning",
-        offset: 50,
+        type: 'warning',
+        offset: 50
       });
     },
+    //弹出成功提示框
     successMsg(msg) {
       this.$message({
         message: msg,
-        type: "success",
-        offset: 50,
+        type: 'success',
+        offset: 50
       });
     },
+    //弹出报错提示框
     errorMsg(msg) {
       this.$message({
         message: msg,
-        type: "error",
-        offset: 50,
+        type: 'error',
+        offset: 50
       });
     },
+    istxysj(wlbh, matkl) {
+      let sftxysj = false;
+      let ysjwlh = "2140900320,1200489529,1200608130,1200608131,1200329054,1200608132,1200603206,1200608133,1200603195,1200603213,1200450550,1200603214,1200366736,1200374726,1200367825,1200367824,141000195,2141000502,1200081905,1200409981,2141000523,2141000525,2140900252,2140900253,1200071002,1200098646,2141000232,2141000289,1200286538,2141000343,1200286539,2141000310,2141000312,1200071959,1200070693,2141200759,2141200199,1200071618,1200120654,2030100316,2030100318,1200071958,2141200175,2141200090,2141200046,1200368323,1200155304,1200071534,2141000266,2141000501,1200081906,1200337709,2141000316,1200071744,1200071745,1200144755,1200080541,2141200695,2141200792,2141200197,1200341448,1200155301,1200216142,1200155300,1200144756,1200114007,2141200801,1200335788,1200144753,1200144754,1200364963,1200147056,1200070694,1200412975,1200393022,2141000197,1200409985,1200252922,1200412842,1200407533,1200084793,2141000311,1200360623,1200244146,1200244149,1200363087,1200337710,1200330126,2141000500,2030100315,2141000635,2141000282,1200070674,1200337712,1200245899,1200080551,1200114006,1200070695,1200071187,2141200814,1200144757,1200144758,1200318027,1200316836,1200335197,2141000524,1200119528,1200116186,1200117065,1200287004,1200486417,1200529863,1200551862,1200553611,1200071548,1200071549,1200336612,2141000007,2141000380,1200061725,1200128251,1200155302,2141200041,2141200707,1200059888,2141000445,2141200127,1200155299,1200175052,1200175227,1200175228,1200180331,2141000235,2141000236,2080400072,2080400092,2141000564,1200097975,1200053968,1200060526,2141000605,2141000563,2141000234,2141200700,1200084658,1200196518,1200317409,1200084195,1200227789,2141000322,1200053971,2141000476,1200338086,1200135492,2141200745,2141000528,2141000470,1200073159,2141000541,2141200040,1200363089,1200219946,1200162317,1200365888,2141200705,2141000561,1200310132,2141200702,2141000173,2141200703,1200316908,1200418098,1200423571,2141200799,2141000368,2141000682,1200344727,1200344728,1200344808,1200345681,1200345978,1200345984,1200346664,1200348996,1200309042,1200363088,1200424488,1200423485,1200402849,2141000351,2141000540,2140900228,2141200699,2141000026,2141200698,1200335269,2141000538,1200338312,1200336495,2141000474,1200073160,1200053633,2141000309,1200332599,1200053965,1200317851,1200059900,2141200128,1200175050,1200319856,1200072413,1200129978,1200175264,1200195804,1200435409,1200436049,1200463776,1200468890,1200479396,1200479397,1200492282,1200509560,1200510774,1200510978,1200512613,1200517004,1200534702,1200539844,1200551944,1200571753,1200571754,1200574230,2140900104,1200226258,2141000505,2141000552,2141000555,2141000688,1200084019,2141000506,2141200091,2141000699,1200109111,2141000640,2141000668,1200127557,1200223495,1200226257,2140900054,1200183397,1200278559,1200365241,2141000639,1200381191,2141000674,2141000697,2141000698,1200227800,2141200827,1200103500,1200342535,1200183483,2141200828,1200191194,2141000700,2140900058,1200183398,2141200829,1200112643,2141200101,1200289863,1200059237,1200064439,2140900046,1200369618,1200372913,1200065005,1200089082,2140900267,1200315058,1200405315,2140900108,2141000551,1200227802,2141200078,2141000669,2140900324,1200153286,1200414652,1200418114,1200095925,1200212366,1200114087,1200064447,1200344425,1200344426,1200089643,1200078446,1200070442,1200344424,1200063745,2141000554,1200064446,1200078310,1200312468,1200079736,1200357457,1200153285,2141000111,2141200754,1200060736,2140900278,2141000145,1200080552,1200080553,1200156301,1200227217,1200282542,1200295501,1200373163,1200428806,1200437353,1200447352,1200447353,1200447354,1200447355,1200453277,1200457469,1200489526,1200504446,1200510991,1200519878,1200519879,1200519880,1200528030,1200528234,1200531583,1200539331,1200539849,1200545686,1200545687,1200549481,1200551945,1200551946,1200551947,1200551948,1200551949,1200552100,1200552560,1200552744,1200553264,1200553973,1200562053,1200563932,1200563933,1200564303,1200564676,1200569285,1200571705,1200125560,1200421500,1200146575,1200174339,1200174340,1200174341,1200327540,1200341072,1200127052,1200127053,1200146674,1200381080,1200381081,1200381082,1200381163,1200381164,1200150076,1200192633,1200231528,1200226612,1200238466,1200238467,1200238468,1200308778,1200226611,1200239738,1200414530,1200201484,1200414536,1200388636,1200390430,1200310024,1200309726,1200281679,1200414535,1200422947,1200364892,1200364893,1200365945,1200158842,1200226100,1200308777,1200309858,1200317704,1200318140,1200427633,1200427634,1200427635,1200427636,1200437593,1200468703,1200497428,1200497429,1200497430,1200498409,1200498410,1200521966,1200536601,1200563931,1200564434,1200567864,1200567865,1200567866,1200567867,1200567868,1200567881,1200569561,2141000659,2141000662,2141000658,2141000661,2141000660,1200324722,1200066868,1200066870,1200077878,2141000198,2141000199,1200071616,1200071617,2140900259,2141000621,1200363104,1200363145,1200363103,1200360624,1200416477,1200416478,1200416479,1200416480,2140900097,2140900296,2141000691,1200117423,1200139951,2141000320,1200425493,1200425494,1200425495,1200425496,1200342724,1200256118,1200066869,1200308208,1200308209,1200071133,1200126736,1200311671,1200311672,1200190072,1200190073,2140900330,1200327159,2141200104,2141200105,1200311670,2140900261,2141000255,1200324723,1200324724,1200126748,1200200236,1200228748,1200306591,1200432459,1200486225,1200500758,1200502469,1200502470,1200511066,1200520018,1200544479,1200544480,1200544481,1200546803,1200554717,1200561541,1200327421,1200125252,1200211014,1200211015,1200268368,1200323113,2140900134,1200199664,1200211013,1200135812,1200138631,1200147149,1200230311,1200266434,2141000683,1200220016,1200093809,1200209347,1200147100,1200243434,1200093872,2141000499,1200322104,1200199665,1200306174,1200306175,1200357750,1200218235,1200093810,1200200222,1200281803,1200354258,1200368324,1200277711,1200216898,1200276839,2141000279,1200200174,1200209348,1200379574,2141000185,1200379577,1200183505,2141000647,1200409855,1200405488,1200405489,1200183506,1200381165,2180201422,1200123437,1200209324,2141000625,1200352782,1200394514,1200392822,1200357745,1200282133,2141000575,1200359659,1200409869,1200412489,2140900274,1200218237,1200236710,1200419809,1200419810,1200420688,1200418113,1200176652,1200423365,1200423366,1200422945,1200421488,1200352653,1200078300,1200365947,1200289577,1200282917,1200278387,1200354259,1200342607,1200342696,2141000230,1200352412,1200096986,1200354257,1200357751,1200125251,1200164676,1200323489,1200138905,2141000705,1200282545,1200312879,1200312880,1200365085,1200365510,1200365511,1200365920,1200322025,1200330439,2141000645,1200330742,1200317529,1200317598,1200087892,1200329625,1200329626,1200125068,1200322062,1200332610,1200063415,1200084681,1200097092,1200113793,1200113794,1200116072,1200228613,1200243811,1200268367,1200281894,1200308531,1200431236,1200434904,1200439187,1200443978,1200448662,1200455474,1200456160,1200456161,1200456162,1200456163,1200456783,1200456785,1200463693,1200481952,1200483190,1200492301,1200492449,1200506587,1200506588,1200512564,1200512565,1200512566,1200525712,1200525713,1200525714,1200539406,1200539407,1200557142,1200557144,1200557715,1200563027,1200563028,1200563039,1200564827,1200567887,1200567888,1200567889,1200602826,1200441163,1200366520,1200351978,1080100040,1080100536,1200315935";
+      if (wlbh != "" && ysjwlh.indexOf(wlbh) > -1) {
+        sftxysj = true
+      }
+
+      if (matkl == '10410') {
+        sftxysj = true
+      }
+
+      return sftxysj;
+    }
     //自定义方法结束
-  },
+  }
 };
 </script>
-  <style>
+<style>
 .bgcx {
   height: 100%;
   width: 100%;
@@ -2683,38 +3524,47 @@ export default {
   margin: auto;
   box-sizing: border-box;
 }
+
 .bgcx * {
   box-sizing: border-box;
 }
+
 .bgcx .dataBox {
   height: 360px;
 }
+
 .bgcx .btnsBox {
   text-align: right;
   padding-right: 1em;
 }
+
 .bgcx .mxBtns {
   padding: 1em;
 }
+
 .bgcx .addBtn {
   margin-left: 0px;
   color: #409eff;
   cursor: pointer;
 }
+
 .bgcx .center {
   text-align: center;
 }
+
 .bgcx .right {
   text-align: right;
 }
+
 .bgcx .star {
   color: red;
 }
+
 .bgcx .el-input__inner[type="number"] {
   padding-right: 0px;
 }
+
 .searchList {
   width: auto !important;
 }
 </style>
-  

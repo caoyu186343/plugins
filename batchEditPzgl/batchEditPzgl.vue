@@ -1889,6 +1889,11 @@
                                 readonly:true,
                             },
                             {
+                                field:"pzbjsxhbm",
+                                label:"技术型号编码",
+                                readonly:true,
+                            },
+                            {
                                 field:"normt",
                                 label:"型号",
                                 readonly:true,
@@ -3232,7 +3237,7 @@
 
                 let xmxxactivity = this.pzgl.xmxx.activity;
                 if(xmxxactivity ==undefined || xmxxactivity==null || xmxxactivity==''){
-                    this.warnMsg("请于SAP项目信息同步后修改成套地点,项目启动后30分钟同步完成。");
+                    this.warnMsg("请于SAP项目信息同步后再维护批次,项目启动后30分钟同步完成。");
                     this.isButtonDisabled = false;
                     return false;
                 }
@@ -4034,9 +4039,9 @@
                 this.pzgl.fb.data={...item};
                 let bjlsh = this.pzgl.fb.data.lshs;
       console.log(bjlsh);
-      if (bjlsh !== "" && bjlsh !== null && bjlsh !== undefined) {
-        console.log("不为空");
-      } else {
+    //   if (bjlsh !== "" && bjlsh !== null && bjlsh !== undefined) {
+    //     console.log("不为空");
+    //   } else {
         let lshlb = fco
           .callJava()
           .class("GcJkdy")
@@ -4048,7 +4053,7 @@
           .send();
         console.log(this.pzgl.fb.items);
         this.pzgl.fb.items[1][3].options = lshlb.data.data;
-      }
+    //   }
                 let fileList=[];
                 let fbsmList=item.fbsmList;
                 if(fbsmList){
@@ -4066,7 +4071,7 @@ fbNoSelect(value, field) {
     if(field === 'lshs' && (this.pzgl.fb.data.lshs== "" || this.pzgl.fb.data.lshs == null || this.pzgl.fb.data.lshs == undefined)  ){
             return false; // 禁用下拉框
     }
-    return true; // 禁用下拉框
+    return false; // 禁用下拉框
   } else {
     return false; // 不禁用下拉框
   }
@@ -4164,7 +4169,7 @@ isCreatedAfter(dateString) {
             splitCfwlAble(header,item){
                 let href= window.location.href;
                 this.myconsole().log("href=",href);
-                let yes= item.sl>1 && header.field=="sl" &&  item.wlzt !='已发货' &&item.spzt!="审批中" &&  item.kzear !='X';
+                let yes= item.sl>1 && header.field=="sl" &&  item.wlzt !='已发货' &&item.spzt!="审批中" && item.wlsx=='项目物料' &&  item.kzear !='X';
                 return yes;
             },
             splitZjwlAble(header,item){
@@ -4229,13 +4234,14 @@ isCreatedAfter(dateString) {
                 let size=option.size;
                 size =200;
                 let wlsl=this.pzgl.dbwl.parent.sl||1;
-                let columns=`p1.sllx,p1.cpdm,p1.name,p1.normt,p1.groes,w.sl*` + wlsl + ` as sl,p1.unit as dw,p1.matkl as wlz`;
+                let columns=`p1.sllx,ifnull(syxhpzbb2.name , p1.cpdm) as cpdm,p1.name,p1.normt,p1.groes,w.sl*` + wlsl + ` as sl,p1.unit as dw,p1.matkl as wlz,syxhpzbb.jsxhyxj,ifnull(syxhpzbb.jsxhbm,p1.cpdm) pzbjsxhbm`;
                 let table=`product as p left join zwl as w on w.zhucp=p.id`+
-                ` left join product as p1 on w.zicp=p1.id `;
+                ` left join product as p1 on w.zicp=p1.id  left join  (select * from syxhpzbb  where jsxhyxj ='1' and is_deleted ='0' group by name ) syxhpzbb  on syxhpzbb.name = p1.cpdm  left join  syxhpzbb syxhpzbb2  on syxhpzbb2.jsxhbm =p1.cpdm   and syxhpzbb2 .is_deleted ='0'   `;
                 let where=`(p.name like '%${keyword}%' or p.cpdm like '%${keyword}%') ${incpdm}`+
                  ` and  p.is_deleted = '0' and  p1.is_deleted = '0' and  w.is_deleted = '0' and p1.cpdm != '3200037224'`;
                 res.list=fco.open().select(columns).from(table).where(`${where} limit ${(current-1)*size},${size}`).list();
                 res.total=fco.open().select(columns).from(table).where(where).count();
+                res.selectAll = true;
                 return res;
             },
             searchCfwl(){

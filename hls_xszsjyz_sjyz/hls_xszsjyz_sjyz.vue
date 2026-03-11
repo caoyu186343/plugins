@@ -1719,6 +1719,7 @@ export default {
           return;
         }
         if (this.gjxx.xsfl === "热线索") {
+          
           if (this.isOldProcess) {
 
             
@@ -1726,7 +1727,7 @@ export default {
             console.log("handleGjxxSubmit");
             this.handleGjxxSubmit();
           } else {
-
+          
             // 处理放弃原因
             if (this.form.zzhy != this.gjxx.zzhy) {
                 this.$message.error("请检查页面填写的装置行业是否一致。");
@@ -1734,8 +1735,28 @@ export default {
                 return;
             }
 
+
+
             console.log("xszsjSubmit");
-            this.xszsjSubmit();
+            // 新流程热线索：提交转换前也需要校验跟进信息（含确认业主单位）
+            this.$refs.gjxxFormRef.validate((valid) => {
+              if (!valid) {
+                this.$message.error("请完善线索跟进信息");
+                this.loading = false;
+                return;
+              }
+                let tjqryzdw = this.gjxx.qryzdw ;
+                if(tjqryzdw){
+                    const fcs = this.changeFcs();
+                    let Accounts=fcs.cqlQuery("Account",`select id  from Account where  id='${tjqryzdw}' and arzz is not null `);
+                    if(Accounts.length == 0){
+                        this.$message.error("请先维护确认业主单位AR组长！");
+                    }                  
+                }
+
+
+              this.xszsjSubmit();
+            });
           }
         } else {
           console.log("handleGjxxSubmit");

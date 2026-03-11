@@ -129,6 +129,7 @@
                     :label="header.title"
                     :width="header.width"
                     :sortable="header.sortable"
+                    :class-name="header.field==='bgcx' ? 'bgcx-col' : ''"
                     :show-overflow-tooltip="showTooltip(header)"
             >
                 <template slot-scope="scope">
@@ -3509,20 +3510,26 @@ let xmxxdqlcb = this.pzgl.xmxx.dqlcb;
 
             },
             mergeFb(item){
-                let column=item.column;
-                let row=item.row;
-                if(row.wlsx=="分包"&&column.label=="变更查询"){
-                    let headers=this.pzgl.header;
-                    let i=0;
-                    for(let header of headers){
-                        if(i!=0){
-                            i++;
-                        }
-                        if(column.label==header.title){
-                            i=1;
-                        }
-                    }
-                    return {rowspan:1,colspan:i-2};
+                let {row,columnIndex}=item;
+                if(row.wlsx!="分包"){
+                    return {rowspan:1,colspan:1};
+                }
+
+                let bgcxIndex=this.pzgl.header.findIndex(h=>h.field==="bgcx");
+                if(bgcxIndex<0){
+                    return {rowspan:1,colspan:1};
+                }
+
+                // 前两列是序号和勾选列
+                let fixedLeftColumns=2;
+                let start=fixedLeftColumns+bgcxIndex;
+                let end=fixedLeftColumns+this.pzgl.header.length-1;
+
+                if(columnIndex===start){
+                    return {rowspan:1,colspan:end-start+1};
+                }
+                if(columnIndex>start&&columnIndex<=end){
+                    return {rowspan:0,colspan:0};
                 }
                 return {rowspan:1,colspan:1};
             },
@@ -4878,8 +4885,10 @@ isCreatedAfter(dateString) {
         text-align: center;
         margin: auto;
     }
-    .pzgl [colspan="17"]>div.cell{
-        overflow: visible;
+    .pzgl .el-table .bgcx-col .cell{
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: initial !important;
     }
     .pzgl .el-input__inner[type="number"],[aria-label] [type="number"]{
         padding-right:0px;
@@ -4892,8 +4901,8 @@ isCreatedAfter(dateString) {
     .pzgl .menuItem{
         padding: 5px 0;
     }
-    .pzgl [colspan="21"] .cell{
-        width:100%!important;
+    .pzgl .el-table .bgcx-col .cell .center{
+        white-space: normal;
     }
     .wl9006-item{
         padding:5px;

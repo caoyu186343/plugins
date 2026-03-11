@@ -43,7 +43,7 @@
             </el-col>
 
             <el-col :span="8">
-              <el-form-item label="线索分类" prop="xsfl" v-if="!isOldProcess">
+              <el-form-item label="线索分类" prop="xsfl" v-if="this.gjxx.qrgj == false && this.isOldProcess == false">
                 <el-select
                   v-model="gjxx.xsfl"
                   filterable
@@ -684,28 +684,31 @@ export default {
       // 是否为旧流程
       isOldProcess: false,
       departmentList: [
-        "10011506",
-        "10011517",
-        "10011907",
-        "10011906",
-        "10011513",
-        "10011507",
-        "10011509",
-        "10011512",
-        "10011511",
-        "10011508",
-        "10011510",
-        "10011867",
-        "10011479",
-        "10011490",
-        "10011480",
-        "10011486",
-        "10011481",
-        "10011485",
-        "10011483",
-        "10011484",
-        "10011482",
-        "10011736",
+        
+        "10012301",
+        "10012303",
+        "10012306",
+        "10012311",
+        "10012302",
+        "10012308",
+        "10012304",
+        "10012305",
+        "10012309",
+        "10012307",
+        "10012310",
+        "10012409",
+        "10012333",
+        "10012335",
+        "10012339",
+        "10012334",
+        "10012342",
+        "10012338",
+        "10012341",
+        "10012340",
+        "10012337",
+        "10012336",
+        "10012365"
+
       ],
       // ========== 商机转换部分数据 ==========
       form: {
@@ -1099,7 +1102,7 @@ export default {
         { label: "仪控总包", value: "仪控总包" },
         { label: "EPC总包", value: "EPC总包" },
         { label: "PA/FA协同", value: "PA/FA协同" },
-        { label: "国产化替代", value: "国产化替代" },
+        { label: "国产化", value: "国产化" },
         { label: "IOI工品优集", value: "IOI工品优集" },
       ],
       qtytOptions: [
@@ -1111,6 +1114,7 @@ export default {
         { label: "EPC总包", value: "EPC总包" },
         { label: "PA/FA协同", value: "PA/FA协同" },
         { label: "国产化替代", value: "国产化替代" },
+        { label: "100%国产化", value: "100%国产化" },
         { label: "IOI工品优集", value: "IOI工品优集" },
       ],
       xmlxOptions: [
@@ -1148,7 +1152,7 @@ export default {
     //   return this.isshowKh();
     // },
     showxszsjDetail() {
-      if (this.gjxx.xsfl === "热线索" && this.gjxx.qrgj === false) {
+      if (this.gjxx.xsfl === "热线索" && this.gjxx.qrgj === false && this.isOldProcess === false) {
         return true;
       } else {
         return false;
@@ -1715,6 +1719,7 @@ export default {
           return;
         }
         if (this.gjxx.xsfl === "热线索") {
+          
           if (this.isOldProcess) {
 
             
@@ -1722,7 +1727,7 @@ export default {
             console.log("handleGjxxSubmit");
             this.handleGjxxSubmit();
           } else {
-
+          
             // 处理放弃原因
             if (this.form.zzhy != this.gjxx.zzhy) {
                 this.$message.error("请检查页面填写的装置行业是否一致。");
@@ -1730,8 +1735,28 @@ export default {
                 return;
             }
 
+
+
             console.log("xszsjSubmit");
-            this.xszsjSubmit();
+            // 新流程热线索：提交转换前也需要校验跟进信息（含确认业主单位）
+            this.$refs.gjxxFormRef.validate((valid) => {
+              if (!valid) {
+                this.$message.error("请完善线索跟进信息");
+                this.loading = false;
+                return;
+              }
+                let tjqryzdw = this.gjxx.qryzdw ;
+                if(tjqryzdw){
+                    const fcs = this.changeFcs();
+                    let Accounts=fcs.cqlQuery("Account",`select id  from Account where  id='${tjqryzdw}' and arzz is not null `);
+                    if(Accounts.length == 0){
+                        this.$message.error("请先维护确认业主单位AR组长！");
+                    }                  
+                }
+
+
+              this.xszsjSubmit();
+            });
           }
         } else {
           console.log("handleGjxxSubmit");
@@ -1775,7 +1800,7 @@ export default {
           ];
           window.$CCDK.CCCommon.post(className, methodName, params)
             .then((res) => {
-              console.log("ConversionOpportunity Result:", res);
+              console.log("ConversionOpportunityXSYZ Result:", res);
               if (res.result) {
                 let resultdata = res.data;
                 if (resultdata.sucess) {

@@ -7,7 +7,7 @@
           3、点击上传文件选择线索文件，选择要导入的excel。
         </p>
         <p style="color:red;">格式要求：</p>
-        <p style="color:red;">预计开建时间:yyyy年;投资预算总额:金额（万元）;单位类型:业主单位/设计院/施工方/其他,单位类型为空则联系人相关信息无法导入</p>
+        <p style="color:red;">预计开建时间:yyyy年;投资预算总额:金额（万元）;预计签约金额:金额（万元）;产品线:DCS(PA);OCS(PA);单位类型:业主单位/设计院/施工方/其他,单位类型为空则联系人相关信息无法导入</p>
       </el-col>
     </el-row>
     <el-row>
@@ -30,9 +30,9 @@
 </template>
 
 <script>
-import axios from "../utils/http";
-import { fengerUtils as fus } from "../utils/fengerUtils";
-import { fccopen as fco } from "../utils/fccopen";
+import axios from "../../utils/http";
+import { fengerUtils as fus } from "../../utils/fengerUtils";
+import { fccopen as fco } from "../../utils/fccopen";
 import XLSX from 'xlsx';
 export default
   {
@@ -44,8 +44,8 @@ export default
         //   username: "lijun1@cloudcc.com",
         //   password: "cloudcc2022"
         // }),
-        // default: () => ({ username: "lijun1@cloudcc.com", password: "cloudcc2022" }),
-        default: () => ({ username: "sandbox.dev@hollysys.com", password: "Admin2023!" }),
+        default: () => ({ username: "lijun1@cloudcc.com", password: "cloudcc2022" }),
+        // default: () => ({ username: "sandbox.dev@hollysys.com", password: "Admin2023!" }),
       },
       eleEventObj: {
         type: Object,
@@ -138,8 +138,8 @@ export default
           defaultValue: "按钮-dev",
           type: "primary",
           fontSize: 16,
-          username: "sandbox.dev@hollysys.com",
-          password: "Admin2023!",
+          username: "lijun1@cloudcc.com",
+          password: "cloudcc2022",
           functionContent: `function test(conext,value) {
             alert(JSON.stringify(value.getObject()))
         }`,
@@ -254,6 +254,9 @@ export default
           { label: '项目标题', prop: 'name' },
           { label: '项目网址', prop: 'xmwz' },
           { label: '预算投资总额', prop: 'ystzze' },
+          { label: '预计签约金额', prop: 'yjqyje' },
+          { label: '合同类型', prop: 'htlx' },
+          { label: '产品线', prop: 'cpx' },
           { label: '资金到位情况', prop: 'zjdwqk' },
           { label: '项目性质', prop: 'xmxz' },
           { label: '项目所属行业', prop: 'xmsshy' },
@@ -302,6 +305,9 @@ export default
           设计院: 'sjylxr',
           项目所在地: 'xmszd',
           预算投资总额: 'ystzze',
+          预计签约金额: 'yjqyje',
+          合同类型: 'htlx',
+          产品线: 'cpx' ,
           所属地级市: 'ssdjs',
           所需材料设备: 'sxclsb',
           资金到位情况: 'zjdwqk',
@@ -429,9 +435,9 @@ export default
 
         //创建导入样例的第二个sheet页
         const exampleData = [
-          ['', '项目标题', '项目网址', '预算投资总额', '资金到位情况', '项目性质', '项目所属行业', '设备来源', '预计开建时间', '项目详情', '所需材料设备', '项目进展', '项目所在地', '投资性质', '领域类型', '所属地级市', '所属省份', '进展阶段', '主体设计阶段', '具体需求情况', '建设等级', '主体施工阶段', '业主单位名称', '线索来源', '单位类型', '单位名称', '联系人', '联系方式', '职位', '职责', '部门'],
-          ['说明及要求', '填写线索名称，必填', '填写项目网址', '必填，单位为万元，只能填写数字', '包含不仅限于：已到位、到位、正在落实', '包含不仅限于：新建、续建、改扩建', '包含不仅限于：市政、环保、电力、能源工程、制药工程/工业生产建筑、轻工纺织食品/工业生产建筑', '包含不仅限于：国内采购、国外采购、国内外采购、其他', '必填，只能填写年份', '', '', '', '', '包含不仅限于：政府性投资、非政府性投资', '包含不仅限于：天然气、化学制品、燃气/污水、盐化工/生产基地、食品', '', '', '包含不仅限于：土建施工、报批立项、主体安装、初步设计、施工招标、正编可研', '包含不仅限于：设计阶段未能确定、初步/扩初设计已开始、施工图设计已开始、施工图设计已完成、初步设计招标', '', '包含不仅限于：行业中等标准、行业高标准、行业普通以下标准', '包含不仅限于：施工单位已确定、施工单位已进场、主体施工招标、主体完成过半、主体施工阶段未确定', '', '', '1、如不填写此字段，单位名称和联系人信息均无法导入。2、此字段信息只能在以下选项中选择其一填写：业主单位、设计院、施工单位、其他', '', '', '', '', '', ''],
-          ['样例数据', '线索测试名称', 'https://www.bhi.com.cn/Projects/Project_Details.aspx?id=20240305056198322', '1000000', '到位', '新建', '石油化学工程', '国内采购', '2024年', '项目厂区总占地面积约3000亩：1、一期工程占地面积1024亩......', '燃气锅炉、循环机、冷却塔、加压塔等等', '1、手续办理情况：该项目前期手续已完成；2、设计完成情况：该项目设计已完成，由xx公司负责；', '内蒙古自治区巴彦淖尔市乌拉特中旗甘其毛都口岸加工园区', '非政府性投资', '化学制品', '巴彦淖尔市', '内蒙古自治区', '土建施工', '施工图设计已完成', '根据实际情况填写', '行业中等标准', '施工单位已进场', '道恩周氏（青岛）环保新材料有限公司', '中项网', '业主单位', '湖南西酉新材料科技有限公司', '蔡某某', '18800000000', '设计师', '可研工程师', '设计部']
+          ['', '项目标题', '项目网址', '预算投资总额', '预计签约金额', '合同类型', '产品线', '资金到位情况', '项目性质', '项目所属行业', '设备来源', '预计开建时间', '项目详情', '所需材料设备', '项目进展', '项目所在地', '投资性质', '领域类型', '所属地级市', '所属省份', '进展阶段', '主体设计阶段', '具体需求情况', '建设等级', '主体施工阶段', '业主单位名称', '线索来源', '单位类型', '单位名称', '联系人', '联系方式', '职位', '职责', '部门'],
+          ['说明及要求', '填写线索名称，必填', '填写项目网址', '必填，单位为万元，只能填写数字', '必填，单位为万元，只能填写数字', '合同类型', '多个用;隔开', '单位为万元，只能填写数字（可空）', '包含不仅限于：新建、续建、改扩建（可空）', '包含不仅限于：DCS(PA) / OCS(PA)（可空）', '包含不仅限于：已到位、到位、正在落实（可空）', '包含不仅限于：新建、续建、改扩建（可空）', '包含不仅限于：市政、环保、电力、能源工程、制药工程/工业生产建筑、轻工纺织食品/工业生产建筑（可空）', '包含不仅限于：国内采购、国外采购、国内外采购、其他（可空）', '必填，只能填写年份，例如：2024年', '', '', '', '', '包含不仅限于：政府性投资、非政府性投资（可空）', '包含不仅限于：天然气、化学制品、燃气/污水、盐化工/生产基地、食品（可空）', '', '', '包含不仅限于：土建施工、报批立项、主体安装、初步设计、施工招标、正编可研（可空）', '包含不仅限于：设计阶段未能确定、初步/扩初设计已开始、施工图设计已开始、施工图设计已完成、初步设计招标（可空）', '', '包含不仅限于：行业中等标准、行业高标准、行业普通以下标准（可空）', '包含不仅限于：施工单位已确定、施工单位已进场、主体施工招标、主体完成过半、主体施工阶段未确定（可空）', '', '', '1、如不填写此字段，单位名称和联系人信息均无法导入。2、此字段信息只能在以下选项中选择其一填写：业主单位、设计院、施工方、其他', '', '', '', '', '', ''],
+          ['样例数据', '线索测试名称', 'https://www.bhi.com.cn/Projects/Project_Details.aspx?id=20240305056198322', '1000000',, '预计签约金额', '合同类型', 'DCS(PA);OCS(PA)', '800000', '新建', 'DCS(PA)', '到位', '新建', '石油化学工程', '国内采购', '2024年', '项目厂区总占地面积约3000亩：1、一期工程占地面积1024亩......', '燃气锅炉、循环机、冷却塔、加压塔等等', '1、手续办理情况：该项目前期手续已完成；2、设计完成情况：该项目设计已完成，由xx公司负责；', '内蒙古自治区巴彦淖尔市乌拉特中旗甘其毛都口岸加工园区', '非政府性投资', '化学制品', '巴彦淖尔市', '内蒙古自治区', '土建施工', '施工图设计已完成', '根据实际情况填写', '行业中等标准', '施工单位已进场', '道恩周氏（青岛）环保新材料有限公司', '中项网', '业主单位', '湖南西酉新材料科技有限公司', '蔡某某', '18800000000', '设计师', '可研工程师', '设计部']
         ];
         const worksheet2 = XLSX.utils.aoa_to_sheet(exampleData);
         const workbook = XLSX.utils.book_new();
@@ -473,6 +479,9 @@ export default
           if (this.checkRules(newObj)) {
             // newObj.fbsj = this.convertExcelDate(newObj.fbsj);
             newObj.ystzze = newObj.ystzze.toString();
+            if (!this.isEmpty(newObj.yjqyje)) {
+              newObj.yjqyje = newObj.yjqyje.toString();
+            }
             this.tableData.push(newObj);
           } else {
             this.tableData = [];
@@ -491,6 +500,9 @@ export default
           // 在现有的分组中查找是否存在相同线索的组
           for (const group of groupedData) {
             if (group.name === xsitem.name && group.ystzze === xsitem.ystzze
+              && group.yjqyje === xsitem.yjqyje
+              && group.htlx === xsitem.htlx
+              && group.cpx === xsitem.cpx
               && group.zjdwqk === xsitem.zjdwqk && group.xmwz === xsitem.xmwz
               && group.zjdwqk === xsitem.zjdwqk && group.xmxz === xsitem.xmxz
               && group.xmsshy === xsitem.xmsshy && group.sbly === xsitem.sbly
@@ -522,6 +534,9 @@ export default
                 name: xsitem.name,
                 xmwz: xsitem.xmwz,
                 ystzze: xsitem.ystzze,
+                yjqyje: xsitem.yjqyje,
+                htlx: xsitem.htlx,
+                cpx: xsitem.cpx,
                 zjdwqk: xsitem.zjdwqk,
                 xmxz: xsitem.xmxz,
                 xmsshy: xsitem.xmsshy,
@@ -552,6 +567,9 @@ export default
                 name: xsitem.name,
                 xmwz: xsitem.xmwz,
                 ystzze: xsitem.ystzze,
+                yjqyje: xsitem.yjqyje,
+                htlx: xsitem.htlx,
+                cpx: xsitem.cpx,
                 zjdwqk: xsitem.zjdwqk,
                 xmxz: xsitem.xmxz,
                 xmsshy: xsitem.xmsshy,
@@ -635,6 +653,7 @@ export default
         // }
         const yjkjsjRegex = /^\d{4}年$/;
         const ystzzeRegex = /^\d+(\.\d+)?$/;
+        const yjqyjeRegex = /^\d+(\.\d+)?$/;
         // const fbsjRegex = /^\d{4}\/\d{2}\/\d{2}$/;
         // const yjjzsjRegex = /^\d{4}年$/;
         const dwlxRegex = /^(业主单位|设计院|施工方|其他)$/;
@@ -646,6 +665,10 @@ export default
           return false;
         } else if (!ystzzeRegex.test(xsObj.ystzze)) {
           this.errorMsg("存在预算投资总额格式错误的数据，请确保格式为数字，单位为万元");
+          return false;
+        }
+        else if (!this.isEmpty(xsObj.yjqyje) && !yjqyjeRegex.test(xsObj.yjqyje)) {
+          this.errorMsg("存在预计签约金额格式错误的数据，请确保格式为数字，单位为万元");
           return false;
         }
         // else if (!fbsjRegex.test(this.convertExcelDate(xsObj.fbsj))) {

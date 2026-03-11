@@ -875,7 +875,7 @@
                         let bgxmxxs=fcs.cqlQuery("xmxx",`select xmjl from bgxm where id='${xmxxbgxmxx}'`);
                         if(bgxmxxs && bgxmxxs[0]){
                             if(bgxmxxs[0].xmjl==undefined||bgxmxxs[0].xmjl==''||bgxmxxs[0].xmjl==null){
-                                this.warnMsg("请先任命BG项目的项目经理");
+                                this.warnMsg("请先反馈部门经理任命BG项目的项目经理");
                                 this.doCancel();
                                 return false;
                             }
@@ -937,6 +937,11 @@
                 }
 
                 let lcbsp=lcbsps[0];
+
+                lcbsp.yhqzbg=null;
+                lcbsp.zlypbfj=null;
+                lcbsp.yhqzrq=null;
+
                 lcbsp.tpqdbs=xmxx.tpqdbs=="1"?"已通过":"未通过";
                 let xmzy=fco.open().select().from("xmzy").where(`xm='${xmid}' and dqlcb like '%${lcbsp.name}%' and is_deleted ='0' `).one();
                 lcbsp.xmzhk=xmxx.xmzhkbl;
@@ -1146,7 +1151,7 @@
                     }
                     if(lcbsp.name=="项目出厂" ){
                         let fbwhere=`wlsx='分包' and sl <>0  and xmxx='${xmid}' and xmxx !='${tsxyfpxmid}' and is_deleted = '0' and (kzear is null or kzear!='X')  and (BANFN is null or BANFN='') and name not like '关联交易-分包料%'`;
-                        let fbLsit=fco.open().select("id").from("pzgl")
+                        let fbLsit=fco.open().select("id,name,fbjg,sl,banfn").from("pzgl")
                             .where(fbwhere)
                             .list();
                         if(fbLsit.length>0){
@@ -1155,7 +1160,24 @@
                                 item.readonly=true;
                                 return false;
                             });
-                            this.warnMsg("分包未下达采购申请，不允许翻牌！");
+                            let fbnr ="";
+                            let xuhao = 1;
+                            for(let fbobj of fbLsit){
+                                let fbname = fbobj.name;
+                                let fbjg = fbobj.fbjg;
+                                let fbsl = fbobj.sl;
+                                if(fbsl!=undefined && fbsl!=null && fbsl!=0 && fbsl!='0.00' && fbsl!='0.0'){
+                                    fbnr+=xuhao+"、分包"+fbname+"(分包价格(不含税)："+fbjg+")未下达采购申请，";
+
+                                }else{
+                                    fbnr+=xuhao+"、分包"+fbname+"(分包价格(不含税)："+fbjg+")分包数量为0，请先删除再翻牌，";
+
+                                }
+                                
+                                xuhao++;
+                            }
+
+                            this.warnMsg(fbnr + "，不允许翻牌！");
                             this.doCancel();
                             
                         }
@@ -1163,7 +1185,7 @@
                     }
                     if(lcbsp.name=="开箱验收" ){
                         let fbwhere=`wlsx='分包' and sl <>0  and xmxx='${xmid}' and xmxx !='${tsxyfpxmid}' and is_deleted = '0'  and (kzear is null or kzear!='X') and (cgddh is null or cgddh='')  and name not like '关联交易-分包料%' `;
-                        let fbLsit=fco.open().select("id").from("pzgl")
+                        let fbLsit=fco.open().select("id,name,fbjg,sl,banfn").from("pzgl")
                             .where(fbwhere)
                             .list();
                         if(fbLsit.length>0){
@@ -1172,11 +1194,29 @@
                                 item.readonly=true;
                                 return false;
                             });
-                            this.warnMsg("有分包未生成采购订单，不允许翻牌！");
+
+                            let fbnr ="";
+                            let xuhao = 1;
+                            for(let fbobj of fbLsit){
+                                let fbname = fbobj.name;
+                                let fbjg = fbobj.fbjg;
+                                let fbsl = fbobj.sl;
+                                let fbbanfn = fbobj.banfn;
+                                if(fbsl!=undefined && fbsl!=null && fbsl!=0 && fbsl!='0.00' && fbsl!='0.0'){
+                                    fbnr+=xuhao+"、分包"+fbname+"(分包价格(不含税)："+fbjg+")、(采购申请号："+fbbanfn+")未生成采购订单，";
+
+                                }else{ 
+                                    fbnr+=xuhao+"、分包"+fbname+"(分包价格(不含税)："+fbjg+")分包数量为0，请先删除再翻牌，";
+                                    
+                                }
+                                
+                                xuhao++;
+                            }
+                            this.warnMsg(fbnr+"，不允许翻牌！");
                             this.doCancel();
                         }
 
-                        let kxdwhere=`is_deleted = '0' and and xmxx='${xmid}'  and ((recordtype='20245FD3097B1CEdiVt2' and ((status !='审核通过' and status!='审批完成')  or status is null) ) or ( recordtype='202400A79596C34J07uG' and ZHYDZT='发货完成')) `;
+                        let kxdwhere=` is_deleted = '0' and xm='${xmid}'  and ((recordtype='20245FD3097B1CEdiVt2' and ((status !='审核通过' and  status !='审批通过'  and status!='审批完成')  or status is null) ) or ( recordtype='202400A79596C34J07uG' and ZHYDZT='发货完成')) `;
                         let kxdLsit=fco.open().select("id").from("hyd")
                             .where(kxdwhere)
                             .list();
@@ -1189,6 +1229,29 @@
                             this.warnMsg("有开箱单未维护，不允许翻牌！");
                             this.doCancel();
                         }
+
+                        //主项目编号不为空，当前为子项目
+                        if(xmxx.vbukr=='1100' || xmxx.vbukr=='1200'){
+                            //查主项目信息
+                            let parentList=fco.open().select().from("xmxx").where(`zxmbh='${xmid}' and is_deleted ='0' and vbukr in ('1100','1200')  `).list();
+                            if(parentList!=null){
+                                for (let parent of parentList) {
+                                    //主项目当前里程碑为空，提示主项目未启动
+                                    if(parent != null && parent.dqlcb !='服务完成' && parent.dqlcb !='开箱验收'  && parent.dqlcb !='系统投运' && parent.dqlcb !='最终验收' && parent.dqlcb !='项目关闭' && parent.dqlcb !='质保完成'){
+                                        let ts =  "子项目" + parent.name + parent.post1 +"未开箱，需开箱后才能翻牌主项目！";
+                                        this.warnMsg(ts);
+                                        this.doCancel();
+                                    }
+                                    
+                                }
+                                // let parent=parentList;
+                                
+
+                            }
+                        }
+
+
+
 
                     }
                     

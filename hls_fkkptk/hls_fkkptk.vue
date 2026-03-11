@@ -136,6 +136,7 @@
         },
         fkkptk: {
           loading: false,
+          warnedSystemToyun: false,
           size: {
             input: "small",
             table: "small",
@@ -841,6 +842,48 @@
           this.warnMsg(err);
           return ;
         }
+
+        // 若选择【系统投运款】且填写了非 0 金额/比例，保存前弹框提醒确认
+        if(!this.fkkptk.warnedSystemToyun && this.shouldWarnSystemToyun(this.fkkptk.list)){
+          const msg = "请注意：投运验收对应的付款类型就是【最终验收款】。若选择【系统投运款】，含义是：里程碑翻牌至 “系统投运”（未验收），就应该回款，请确认。";
+          this.$confirm(msg, "提示", {
+            confirmButtonText: "我已确认，继续保存",
+            cancelButtonText: "返回修改",
+            type: "warning",
+            closeOnClickModal: false,
+          }).then(()=>{
+            this.fkkptk.warnedSystemToyun = true;
+            this.doSaveCore();
+          }).catch(()=>{
+            // 用户选择返回修改：不保存
+          });
+          return;
+        }
+
+        this.doSaveCore();
+      },
+      shouldWarnSystemToyun(list){
+        if(!Array.isArray(list) || list.length===0){
+          return false;
+        }
+        for(const item of list){
+          const fktk = (item && item.fktk) ? (item.fktk+"") : "";
+          if(fktk !== "系统投运款"){
+            continue;
+          }
+          const fkbl = this.toNumber(item.fkbl);
+          const fkje = this.toNumber(item.fkje);
+          if(fkbl !== 0 || fkje !== 0){
+            return true;
+          }
+        }
+        return false;
+      },
+      toNumber(val){
+        const n = parseFloat(val);
+        return Number.isFinite(n) ? n : 0;
+      },
+      doSaveCore(){
         let list=this.fkkptk.list;
         this.console.log("doSave",list);
         let updates=[];

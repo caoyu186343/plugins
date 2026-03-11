@@ -125,6 +125,13 @@
                                            :loading="bgcx.loading"
                                            icon="el-icon-circle-plus-outline"
                                 >{{bgcx[name].button}}</el-button>
+                                <el-button type="primary"
+                                           @click="addFykfy"
+                                           :size="bgcx.size.button"
+                                           :loading="bgcx.loading"
+                                           icon="el-icon-circle-plus-outline"
+                                           v-if="name=='bgfy'"
+                                >增加费用库费用</el-button>
                                 <el-button type="success"
                                            @click="addXmwl"
                                            :size="bgcx.size.button"
@@ -667,6 +674,35 @@
                     bgfy:{
                         label:"变更费用",
                         button:"增加费用",
+                        fykfyOptions:{
+                            "项目分包-料":"6401030101",
+                            "项目分包-费":"6401030201",
+                            "项目分包-建安":"6401030201",
+                            "业务费":"6401050304",
+                            "技术服务费":"6401050202",
+                            "中标及保函费":"6401050204",
+                            "专项会议费":"6401050205",
+                            "差旅费":"6401050303",
+                            "工程人工-实施":"S43PS00001",
+                            "运保费":"6401030202",
+                            "低值易耗或办公家具类":"6401030104",
+                            "增值税转入":"6401030203",
+                            "工程人工-设计":"S43PS00001",
+                            "研发人工":"S43PS00001",
+                            "质量人工":"S43PS00001",
+                            "交通费":"6401050303",
+                            "项目管理费":"6401050401",
+                            "项目培训费":"6401050203",
+                            "测试检验费":"6401050201",
+                            "定制开发费":"6401050206",
+                            "劳务费":"6401050103",
+                            "工程会议费":"6401050305",
+                            "其他费用":"6401050391",
+                            "办公费":"6401050301",
+                            "邮电费":"6401050302",
+                            "加急费":"6401050391",
+                            "FAT费":"6401050391"
+                        },
                         copy:{
                             fymc:{
                                 fields:["id@fygl","name@fymc","je","je@bgqje","je@bghfy"]
@@ -704,6 +740,21 @@
                                         field:"bghje",
                                     }
                                 ],
+                            },
+                            fykfy:{
+                                single:false,
+                                title:"选择费用库费用",
+                                error:"请至少选择一条费用库费用！",
+                                header:[
+                                    {
+                                        label:"费用名称",
+                                        field:"name",
+                                    },
+                                    {
+                                        label:"成本要素",
+                                        field:"cbys",
+                                    }
+                                ],
                             }
                         },
                         empty:{
@@ -716,6 +767,7 @@
                             bgqje:"",
                             bged:"",
                             bghfy:"",
+                            isFykfy:false,
                         },
                         data:[
                             // {
@@ -1789,13 +1841,13 @@
             downloadFile(fileId){
                 fco.downloadFile(fileId);
             },
-            querySearch(keyword,load,name,header){
+            querySearch(keyword,load,name,header,currentRow){
                 let xmid=this.bgcx.detailId;
                 let arr=[];
                 let otherWhere="";
                 let type=name+"_"+header.field;
                 keyword=keyword||"";
-                this.console.log("querySearch",type,keyword);
+                this.console.log("querySearch1",type,keyword);
                 let open=fco.open();
                 switch (type) {
                     case "bgwl_wlmc":{
@@ -1845,13 +1897,37 @@
                         break;
                     }
                     case "bgfy_fymc":{
+                        if(currentRow && currentRow.isFykfy === true){
+                            let fykfyOptions = this.bgcx.bgfy.fykfyOptions;
+                            let fykfyList = Object.keys(fykfyOptions);
+                            if(keyword){
+                                fykfyList = fykfyList.filter(name => name.indexOf(keyword) > -1);
+                            }
+                            arr = fykfyList.slice(0, 20).map(name => {
+                                return {
+                                    value: name,
+                                    option: {text: name},
+                                    name: name,
+                                    cbys: fykfyOptions[name]
+                                };
+                            });
+                        }else{
                         if(keyword){
                             otherWhere+=` and name like '%${keyword}%'`;
                         }
-                        arr=open.select().from("fyjh").sql(`select * from fyjh where is_deleted=0 and xmxx='${xmid}' and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302')  ${otherWhere} limit 20`);
+                            let allArr=open.select().from("fyjh").sql(`select * from fyjh where is_deleted=0 and xmxx='${xmid}' and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302')  ${otherWhere}`);
+                            let nameMap = new Map();
+                            for(let obj of allArr){
+                                if(!nameMap.has(obj.name)){
+                                    nameMap.set(obj.name, obj);
+                                }
+                            }
+                            arr = Array.from(nameMap.values()).slice(0, 20);
+                            console.log("fyjhs="+arr);
                         for(let obj of arr){
                             obj.value=obj.name;
                             obj.option={text:obj.name};
+                            }
                         }
                         break;
                     }
@@ -1893,8 +1969,18 @@
                 let type=name+"_"+header.field;
                 this.console.log("searchSelect",item,type);
                 let copy=this.bgcx[name].copy[header.field];
+                let isFykfy = this.bgcx[name].data[i].isFykfy;
                 this.copyFinished(copy,type);
                 fus.copyObject(item,this.bgcx[name].data[i],copy);
+                if(type=="bgfy_fymc" && isFykfy === true){
+                    this.bgcx[name].data[i].isFykfy = true;
+                    if(this.bgcx[name].data[i].je === undefined || this.bgcx[name].data[i].je === null || this.bgcx[name].data[i].je === ""){
+                        this.bgcx[name].data[i].je = 0;
+                    }
+                    if(this.bgcx[name].data[i].bgqje === undefined || this.bgcx[name].data[i].bgqje === null || this.bgcx[name].data[i].bgqje === ""){
+                        this.bgcx[name].data[i].bgqje = 0;
+                    }
+                }
                 if(type=="bgwl_xmwl"){
                     this.bgcx[name].data[i].bgjg={type:"新增物料",bzjg:item.gccb,cglx:item.sblx,sj:item.biaozhunjiage,gcsyflbs:item.gcsyflbs,sbdkz:item.sbdkz,matkl:item.matkl};
                 }else if(type=="bgwl_wlmc"){
@@ -1937,6 +2023,7 @@
                 this.bgcx.select.title=this.bgcx[name].select[header.field].title;
             },
             loadSelect(option){
+                console.log("加载选择备选");
                 let type=this.bgcx.select.type;
                 this.console.log("loadSelect.type",type);
                 let xmid=this.bgcx.detailId;
@@ -1985,13 +2072,68 @@
                         result.total=open.select().from("pzgl p").where(`${condition} ${where}`).count();
                         break;
                     }
+                    case "bgfy_fykfy":{
+                        let fykfyOptions = this.bgcx.bgfy.fykfyOptions;
+                        let fykfyList = Object.keys(fykfyOptions);
+                        if(keyword){
+                            fykfyList = fykfyList.filter(name => name.indexOf(keyword) > -1);
+                        }
+                        result.total = fykfyList.length;
+                        let start = (current-1)*size;
+                        let end = current*size;
+                        result.list = fykfyList.slice(start, end).map(name => {
+                            return {
+                                name: name,
+                                cbys: fykfyOptions[name]
+                            };
+                        });
+                        break;
+                    }
                     case "bgfy_fymc":{
+                        let currentRow = this.bgcx.bgfy.data[this.bgcx.bgfy.index];
+                        if(currentRow && currentRow.isFykfy === true){
+                            let fykfyOptions = this.bgcx.bgfy.fykfyOptions;
+                            let fykfyList = Object.keys(fykfyOptions);
+                            if(keyword){
+                                fykfyList = fykfyList.filter(name => name.indexOf(keyword) > -1);
+                            }
+                            result.total = fykfyList.length;
+                            let start = (current-1)*size;
+                            let end = current*size;
+                            result.list = fykfyList.slice(start, end).map(name => {
+                                return {
+                                    name: name,
+                                    cbys: fykfyOptions[name],
+                                    je: 0,
+                                    bgqje: 0
+                                };
+                            });
+                        }else{
                         if(keyword){
                             where=` and name like '%${keyword}%'`;
                         }
-                        result.list=open.select().from("fyjh").sql(`select * from fyjh where xmxx='${xmid}' and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') and is_deleted=0 ${where} limit ${(current-1)*size},${current*size}`);
-                        result.total=open.select().from("fyjh").where(`xmxx='${xmid}' and is_deleted=0 and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') ${where}`).count();
-
+                            let sqlStr = `select * from fyjh where xmxx='${xmid}' and is_deleted=0 and cbys in ('6401050206','6401050203','6401050204','6401050205','6401050303','6401030202','6401050201','6401050103','6401050305','6401050391','6401050301','6401050302') ${where}`;
+                            console.log("查询SQL=", sqlStr);
+                            console.log("项目ID=", xmid);
+                            let allList=open.select().from("fyjh").sql(sqlStr);
+                            console.log("查询结果数量=", allList.length);
+                            for(let i=0; i<allList.length; i++){
+                                console.log(`第${i+1}条: id=${allList[i].id}, name=${allList[i].name}, cbys=${allList[i].cbys}, xmxx=${allList[i].xmxx}, is_deleted=${allList[i].is_deleted}`);
+                            }
+                            let nameMap = new Map();
+                            for(let obj of allList){
+                                if(!nameMap.has(obj.name)){
+                                    nameMap.set(obj.name, obj);
+                                }
+                            }
+                            let uniqueList = Array.from(nameMap.values());
+                            result.total = uniqueList.length;
+                            let start = (current-1)*size;
+                            let end = current*size;
+                            result.list = uniqueList.slice(start, end);
+                            console.log("去重后数量=", uniqueList.length);
+                            console.log("费用数据列=",result.list);
+                        }
                         break;
                     }
                     case "bgrg_xmzymc":{
@@ -2037,6 +2179,23 @@
                     this.warnMsg(this.bgcx[name].select[field].error);
                     obj.close=false;
                 }else{
+                    if(type=="bgfy_fykfy"){
+                        let empty=this.bgcx.bgfy.empty;
+                        for(let item of items){
+                            let newData={...empty};
+                            newData.isFykfy=true;
+                            newData.fymc=item.name;
+                            newData.je=0;
+                            newData.bgqje=0;
+                            newData.bged=0;
+                            newData.bghfy=0;
+                            this.bgcx.bgfy.data.push(newData);
+                        }
+                        obj.close=true;
+                        this.calcBgjg();
+                        this.console.end("setSelect");
+                        return;
+                    }
                     let i=this.bgcx[name].index;
                     let total=this.bgcx[name].data.length;
                     let copy=this.bgcx[name].copy[field];
@@ -2187,7 +2346,20 @@
                         break;
                     }
                     case "bgfy_fymc":{
+                        if(item.isFykfy === true){
+                            let fykfyOptions = this.bgcx.bgfy.fykfyOptions;
+                            if(fykfyOptions[item.fymc]){
+                                list=[{
+                                    name: item.fymc,
+                                    cbys: fykfyOptions[item.fymc],
+                                    je: 0,
+                                    bgqje: 0,
+                                    bghje: 0
+                                }];
+                            }
+                        }else{
                         list=select.from("fyjh").where(`xmxx='${xmid}' and is_deleted=0 and name='${item.fymc}'`).list();
+                        }
                         break;
                     }
                     case "bgrg_xmzymc":{
@@ -2241,6 +2413,14 @@
                     case "bgfy_fymc":{
                         copy.copied=(item)=>{
                             item.bghfy=item.bgqje*1+item.bged*1;
+                            if(item.isFykfy === true){
+                                if(item.je === undefined || item.je === null || item.je === ""){
+                                    item.je = 0;
+                                }
+                                if(item.bgqje === undefined || item.bgqje === null || item.bgqje === ""){
+                                    item.bgqje = 0;
+                                }
+                            }
                         };
                         break;
                     }
@@ -2283,6 +2463,27 @@
                     format(newData,i);
                     this.bgcx[type].data.push(newData);
                 }
+            },
+            addFykfy(){
+                let xmxxdqlcb = this.bgcx.xmxx.dqlcb;
+                let xmid = this.bgcx.xmxx.xmbh;
+                let ymxzbs = this.bgcx.xmxx.ymxzbs;
+
+                if((xmxxdqlcb=='系统投运' || xmxxdqlcb=='最终验收' || xmxxdqlcb=='项目关闭' || xmxxdqlcb=='质保完成' ) && xmid !='a0120235F4A1DC3eqHdW')
+                {
+                    this.warnMsg("项目投运翻牌后不允许发生成本！");
+                    return;
+                }
+                if(ymxzbs=='试点项目')
+                {
+                    this.warnMsg("试点项目先通过SAP变更人工、费用！");
+                    return;
+                }
+                this.bgcx.select.type="bgfy_fykfy";
+                this.bgcx.select.header=this.bgcx.bgfy.select.fykfy.header;
+                this.bgcx.select.single=this.bgcx.bgfy.select.fykfy.single;
+                this.bgcx.select.show=true;
+                this.bgcx.select.title=this.bgcx.bgfy.select.fykfy.title;
             },
             addXmwl(){
                 let xmxxdqlcb = this.bgcx.xmxx.dqlcb;

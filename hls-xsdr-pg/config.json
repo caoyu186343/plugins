@@ -1,1 +1,9 @@
-{"component":"component-hls-xsdr-pg","compName":"compName-hls-xsdr-pg","compDesc":"Component description information"}
+{
+  "component": "hls-xsdr-pg",
+  "compName": "线索导入页面",
+  "compDesc": "线索导入",
+  "id": "66270fc8e4b0bf7f956599fb",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}
