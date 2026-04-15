@@ -1,1 +1,9 @@
-{"component":"component-hls-xszp-ml-new","compName":"compName-hls-xszp-ml-new","compDesc":"Component description information"}
+{
+  "component": "hls-xszp-ml-new",
+  "compName": "线索分配(视图按钮)",
+  "compDesc": "弹出线索指派的模态框",
+  "id": "69313b8fe4b0813aef977a28",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

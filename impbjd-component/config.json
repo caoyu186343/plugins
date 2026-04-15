@@ -1,0 +1,9 @@
+{
+  "component": "impbjd-component",
+  "compName": "报价单导入",
+  "compDesc": "报价单导入",
+  "id": "695b17fde4b01bb69c786a7d",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

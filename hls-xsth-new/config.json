@@ -1,1 +1,9 @@
-{"component":"component-hls-xsth-new","compName":"compName-hls-xsth-new","compDesc":"Component description information"}
+{
+  "component": "hls-xsth-new",
+  "compName": "线索退回(视图按钮)",
+  "compDesc": "线索退回弹出框",
+  "id": "692c432fdb1c0a7f755e5388",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

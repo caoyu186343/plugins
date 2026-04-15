@@ -1110,12 +1110,19 @@
                     //主项目编号不为空，当前为子项目
                     if(xmid){
                         //查主项目信息
-                        let parent=fco.open().select().from("xmxx").where(`zxmbh='${xmid}' and is_deleted ='0' and prcsrqrfs!='PPM' and prcsrqrfs !='SPM'  `).one(); //
+                        let xmzterr="";
+                        let parentlist=fco.open().select().from("xmxx").where(`zxmbh='${xmid}' and is_deleted ='0' and (djjd !='合同解除' or djjd is null)  `).list(); //
                         //主项目当前里程碑为空，提示主项目未启动
-                        if(parent != null && parent.dqlcb !='服务完成' && parent.dqlcb !='系统投运' && parent.dqlcb !='最终验收' && parent.dqlcb !='项目关闭' && parent.dqlcb !='质保完成'){
-                            
-                            this.warnMsg("子项目" + parent.name + parent.post1 +"未投运，需投运后才能翻牌主项目！");
+                        for (let parent of parentlist) {
+                            if(parent != null && parent.dqlcb !='服务完成' && parent.dqlcb !='系统投运' && parent.dqlcb !='最终验收' && parent.dqlcb !='项目关闭' && parent.dqlcb !='质保完成'){
+                                
+                                xmzterr += "子项目" + parent.name + parent.post1 +"未投运，需投运后才能翻牌主项目！";
+                            }
+                        }
+                        if(xmzterr!=""){
+                            this.warnMsg(xmzterr);
                             this.doCancel();
+
                         }
                     }
                 }
@@ -1226,7 +1233,15 @@
                                 item.readonly=true;
                                 return false;
                             });
-                            this.warnMsg("有开箱单未维护，不允许翻牌！");
+                            let xuhao = 1;
+                            let fbnr ="";
+                            for(let kxdobj of kxdLsit){
+                                let kxdbh = kxdobj.name;
+                                    fbnr+=xuhao+"、开箱单"+kxdbh+"未完成审批；";
+
+                                xuhao++;
+                            }
+                            this.warnMsg(fbnr+"不允许翻牌！");
                             this.doCancel();
                         }
 
@@ -1346,7 +1361,7 @@
                     //主项目编号不为空，当前为子项目
                     if(xmId){
                         //查主项目信息
-                        let parentList=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0'  `).list();
+                        let parentList=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0' and (djjd !='合同解除' or djjd is null)  `).list();
                         if(parentList!=null){
                             for (let parent of parentList) {
                                 //主项目当前里程碑为空，提示主项目未启动
@@ -1368,7 +1383,7 @@
                     //主项目编号不为空，当前为子项目
                     if(xmId){
                         //查主项目信息
-                        let parentList=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0'  `).list();
+                        let parentList=open.select().from("xmxx").where(`zxmbh='${xmId}' and is_deleted ='0' and (djjd !='合同解除' or djjd is null)  `).list();
                         if(parentList!=null){
                             for (let parent of parentList) {
                                 //主项目当前里程碑为空，提示主项目未启动

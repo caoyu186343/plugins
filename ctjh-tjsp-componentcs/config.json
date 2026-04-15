@@ -1,0 +1,9 @@
+{
+  "component": "ctjh-tjsp-componentcs",
+  "compName": "集成制造计划提交审批",
+  "compDesc": "集成制造计划提交审批",
+  "id": "677fcb5ae1c1247c997983b2",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

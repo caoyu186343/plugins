@@ -1,0 +1,9 @@
+{
+  "component": "hls-xszc-ml",
+  "compName": "线索转出模态框",
+  "compDesc": "弹出线索转出的模态框",
+  "id": "68c7ca3de4b06683101d7432",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

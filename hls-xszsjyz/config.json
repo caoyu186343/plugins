@@ -1,1 +1,9 @@
-{"component":"component-hls-xszsjyz","compName":"compName-hls-xszsjyz","compDesc":"Component description information"}
+{
+  "component": "hls-xszsjyz",
+  "compName": "hls-xszsjyz",
+  "compDesc": "Component ywx information",
+  "id": "69d5c8c2e4b01bb699a67d43",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

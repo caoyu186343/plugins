@@ -103,14 +103,15 @@
                                     <el-table-column type="index" label="#" width="50" align="center" />
                                     <el-table-column label="字段" prop="schemefieldName" min-width="140" />
                                     <el-table-column label="描述" prop="labelName" min-width="140" />
+                                    <el-table-column label="关联ID" prop="relationId" min-width="140" />
                                     <el-table-column label="类型" min-width="80" align="center">
                                         <div slot-scope="scope">{{getFieldType(scope.row.schemefieldType)}}</div>
                                     </el-table-column>
-                                    <el-table-column label="关联对象" min-width="120" align="center">
+                                    <!-- <el-table-column label="关联对象" min-width="120" align="center">
                                         <el-link slot-scope="scope" v-if="scope.row.lookup" @click="viewLookup(scope.row.lookup);">
                                             {{scope.row.lookup.schemetable_name}}（{{scope.row.lookup.label}}）
                                         </el-link>
-                                    </el-table-column>
+                                    </el-table-column> -->
                                 </el-table>
                             </el-collapse-item>
                         </el-collapse>
@@ -1716,6 +1717,58 @@
             copyRow(row,field){
                 this.copyText(row?row[field]:"");
             },
+            stringifySqlExecData(data){
+                if(data===undefined||data===null){
+                    return "";
+                }
+                try{
+                    return JSON.stringify(data);
+                }catch(e){
+                    return data+"";
+                }
+            },
+            getSqlExecErrorMessage(q, err){
+                let msgs=[];
+                let push=(val)=>{
+                    if(val===undefined||val===null){
+                        return;
+                    }
+                    let text=(val+"").trim();
+                    if(!text){
+                        return;
+                    }
+                    if(msgs.indexOf(text)===-1){
+                        msgs.push(text);
+                    }
+                };
+                if(err){
+                    push(err.message||err);
+                    push(err.stackTrace);
+                }
+                if(q){
+                    push(q.error);
+                    let result=q.result;
+                    if(result){
+                        push(result.returnInfo);
+                        push(result.message);
+                        push(result.msg);
+                        push(result.error);
+                        push(result.stackTrace);
+                        if(result.data){
+                            push(result.data.returnInfo);
+                            push(result.data.message);
+                            push(result.data.msg);
+                            push(result.data.error);
+                            push(result.data.stackTrace);
+                        }
+                    }
+                }
+                push(fco.message);
+                if(msgs.length===0){
+                    return "执行失败，未获取到后台详细错误";
+                }
+                return msgs.join(" | ");
+            },
             myMouseover() {
                 let mouseoverEvent = this.safeEvalFn(
                     this.eleEventObj && this.eleEventObj.myMouseover,
@@ -1962,7 +2015,7 @@
 
                     let offset=(page-1)*size;
                     let sql=
-                        "select t1.iscustom,t1.schemefield_length,t1.schemefield_name,t1.schemefield_type,t2.label_name,t1.lookup_obj from  " +
+                        "select t1.iscustom,t1.schemefield_length,t1.schemefield_name,t1.schemefield_type,t2.label_name,t1.lookup_obj,t2.relation_id from  " +
                         " TP_SYS_SCHEMETABLE t1,tp_sys_multi_lang t2  where t1.SCHEMETABLE_ID  = '" + id + "' " +
                         " and t2.relation_id = t1.id and t2.type='field' and country='zh' " +
                         kwWhere +
@@ -2077,81 +2130,108 @@
 
                 let execute=(res)=>{
                     let start=new Date().getTime();
-                    if(this.isQuery(res.sql)){
-                        let tw=this.getTableAndWhere(res.sql);
-                        let apiName=tw.table||"obj";
-                        this.myconsole().log("executeSql.table",apiName);
-                        let list=fcs.cqlQueryPage(apiName,res.sql,res.current,res.size,true);
-                        res.total=fcs.cqlQueryCount(apiName,res.sql,true);
-                        res.width={};
-                        res.format={CCObjectAPI:format};
-                        if(list.length==0){
-                            res.error=fco.message;
-                        }
-                        let columns=this.getTableColumns(apiName);
-                        if(list.length>0){
-                            let obj=list[0];
-                            this.myconsole().log("first data",obj);
-                            for(let col of columns){
-                                if(obj[col.field]===undefined){
-                                    continue;
-                                }
-                                res.header[col.field]=col.label;
-                                res.format[col.field]=format;
-                                if(col.type=="D"||col.type=="F"){
-                                    res.format[col.field]=dateFormat;
-                                }
+                    try{
+                        if(this.isQuery(res.sql)){
+                            let tw=this.getTableAndWhere(res.sql);
+                            let apiName=tw.table||"obj";
+                            this.myconsole().log("executeSql.table",apiName);
+                            let list=fcs.cqlQueryPage(apiName,res.sql,res.current,res.size,true);
+                            res.total=fcs.cqlQueryCount(apiName,res.sql,true);
+                            res.width={};
+                            res.format={CCObjectAPI:format};
+                            if(list.length==0){
+                                res.error=fco.message;
                             }
-                            this.myconsole().log("res.format1",res.format);
-                            for(let f in obj){
-                                if(f=="CCObjectAPI"){
-                                    continue;
+                            let columns=this.getTableColumns(apiName);
+                            if(list.length>0){
+                                let obj=list[0];
+                                this.myconsole().log("first data",obj);
+                                for(let col of columns){
+                                    if(obj[col.field]===undefined){
+                                        continue;
+                                    }
+                                    res.header[col.field]=col.label;
+                                    res.format[col.field]=format;
+                                    if(col.type=="D"||col.type=="F"){
+                                        res.format[col.field]=dateFormat;
+                                    }
                                 }
-                                if(!res.header[f]){
-                                    res.header[f]=f;
-                                    if(f=="now()"){
-                                        res.format[f]=dateFormat;
-                                    }else{
+                                this.myconsole().log("res.format1",res.format);
+                                for(let f in obj){
+                                    if(f=="CCObjectAPI"){
+                                        continue;
+                                    }
+                                    if(!res.header[f]){
+                                        res.header[f]=f;
+                                        if(f=="now()"){
+                                            res.format[f]=dateFormat;
+                                        }else{
+                                            res.format[f]=format;
+                                        }
+                                    }
+                                    if(isField[f]){
+                                        res.width[f]=200;
+                                        res.header[f]=isField[f];
                                         res.format[f]=format;
                                     }
                                 }
-                                if(isField[f]){
-                                    res.width[f]=200;
-                                    res.header[f]=isField[f];
-                                    res.format[f]=format;
+                                this.myconsole().log("res.format2",res.format);
+                                this.myconsole().log("have data",res.header);
+                            }else{
+                                for(let col of columns){
+                                    res.header[col.field]=col.label;
                                 }
+                                this.myconsole().log("no data",res.header);
                             }
-                            this.myconsole().log("res.format2",res.format);
-                            this.myconsole().log("have data",res.header);
+                            res.data=list;
                         }else{
-                            for(let col of columns){
-                                res.header[col.field]=col.label;
+                            let q=fco.open2.query;
+                            q.disUpdate=false;
+                            let tw=this.getTableAndWhere(res.sql);
+                            let execErr=null;
+                            res.header={result:"返回结果",msg:"返回消息",data:"返回数据"};
+                            res.format.result=format;
+                            res.format.msg=format;
+                            res.format.data=format;
+                            try{
+                                q.sql(res.sql).table(tw.table).key(tw.table).reset();
+                                q.execute();
+                            }catch(e){
+                                execErr=e;
                             }
-                            this.myconsole().log("no data",res.header);
+                            let backendMsg=this.getSqlExecErrorMessage(q,execErr);
+                            res.data=[{
+                                result:!!q.flag,
+                                msg:q.flag?"执行成功":backendMsg,
+                                data:this.stringifySqlExecData(q.result)
+                            }];
+                            if(q.flag){
+                                if(res.sql.trim().toLowerCase().startsWith("update")){
+                                    try{
+                                        q.sql(`select * from ${tw.table} ${tw.where}`)
+                                            .table(tw.table).key("update"+tw.table).reset();
+                                        q.execute();
+                                        if(q.result && q.result["update"+tw.table]){
+                                            res.data[0].data=this.stringifySqlExecData(q.result["update"+tw.table].list);
+                                        }
+                                    }catch(e){
+                                        let queryErr=this.getSqlExecErrorMessage(q,e);
+                                        res.data[0].msg=`执行成功，但回查失败：${queryErr}`;
+                                    }
+                                }
+                                res.error="执行成功";
+                            }else{
+                                res.error=backendMsg;
+                            }
                         }
-                        res.data=list;
-                    }else{
-                        let q=fco.open2.query;
-                        q.disUpdate=false;
-                        let tw=this.getTableAndWhere(res.sql);
-                        q.sql(res.sql).table(tw.table).key(tw.table).reset();
-                        q.execute();
+                    }catch(e){
+                        let errMsg=this.getSqlExecErrorMessage(null,e);
                         res.header={result:"返回结果",msg:"返回消息",data:"返回数据"};
-                        res.data=[{result:q.flag,msg:q.error,data:JSON.stringify(q.result)}];
                         res.format.result=format;
                         res.format.msg=format;
                         res.format.data=format;
-                        if(q.flag){
-                            if(res.sql.trim().toLowerCase().startsWith("update")){
-                                q.sql(`select * from ${tw.table} ${tw.where}`)
-                                    .table(tw.table).key("update"+tw.table).reset();
-                                q.execute();
-                                res.data[0].data=JSON.stringify(q.result["update"+tw.table].list);
-                            }
-                            res.data[0].msg="执行成功";
-                            res.error="执行成功";
-                        }
-                        //res.error="【SQL】只支持select查询语句，增删改请使用【JS】";
+                        res.data=[{result:false,msg:errMsg,data:this.stringifySqlExecData(e)}];
+                        res.error=errMsg;
                     }
                     res.time=new Date().getTime()-start;
                 };
@@ -3236,7 +3316,7 @@
             getTableColumns(tableName,editable=false){
                 let fcs=this.changeFcs();
                 let sql="select " +
-                    "t1.id,t1.iscustom,t1.schemefield_length,t1.schemefield_name,t1.schemefield_type,t2.label_name,t1.lookup_obj" +
+                    "t1.id,t1.iscustom,t1.schemefield_length,t1.schemefield_name,t1.schemefield_type,t2.label_name,t1.lookup_obj,t2.relation_id" +
                     " from  " +
                     "TP_SYS_SCHEMETABLE t1,tp_sys_multi_lang t2  where t1.SCHEMETABLE_ID in (" +
                     `select id from TP_SYS_OBJECT where schemetable_name='${tableName}'` +
@@ -3425,7 +3505,7 @@
                         this.tool.excel.html=`<table>${thead}${tbody}</table>`;
                         this.myconsole().log("importExcel",data.list);
                     },
-                ]);e
+                ]);
             },
             filterFieldInput(){
                 // 防抖：输入过程中不要每个字符都请求

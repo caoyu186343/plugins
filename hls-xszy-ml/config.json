@@ -1,0 +1,9 @@
+{
+  "component": "hls-xszy-ml",
+  "compName": "线索转移模态框",
+  "compDesc": "弹出线索转移的模态框",
+  "id": "65f78cc2e4b0507e85e1ae59",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

@@ -1,0 +1,9 @@
+{
+  "component": "bgcx_xmwl-component",
+  "compName": "变更查询-项目物料",
+  "compDesc": "查询项目物料",
+  "id": "663d9e82e4b0861554f66cd0",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

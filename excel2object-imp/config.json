@@ -1,0 +1,9 @@
+{
+  "component": "excel2object-imp",
+  "compName": "excel导入",
+  "compDesc": "excel转对象并导入",
+  "id": "6464910de4b0117402b13830",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

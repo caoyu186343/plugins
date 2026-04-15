@@ -1,0 +1,9 @@
+{
+  "component": "hls-xsth",
+  "compName": "线索退回弹出框",
+  "compDesc": "线索退回弹出框",
+  "id": "68779ee6fd7f0649928ac3a7",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

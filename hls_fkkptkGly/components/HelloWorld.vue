@@ -1,11 +1,6 @@
 
-<template>
-  <div>Hello world</div>
-</template>
-
 <script>
-export default {};
-</script>
+import HlsFkkptkGly from "../hls_fkkptkGly.vue";
 
-<style lang="scss" scoped>
-</style>
+export default HlsFkkptkGly;
+</script>

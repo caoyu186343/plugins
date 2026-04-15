@@ -1,0 +1,9 @@
+{
+  "component": "hls-impwlbj-pg",
+  "compName": "物料表价导入页面",
+  "compDesc": "物料表价导入",
+  "id": "66a72a147d623844aa54f6e9",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

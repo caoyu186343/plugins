@@ -1,0 +1,9 @@
+{
+  "component": "hk-tzxs",
+  "compName": "回款通知",
+  "compDesc": "组件描述信息",
+  "id": "64f6ff94e4b09d7858c329f9",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

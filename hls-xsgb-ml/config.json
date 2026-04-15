@@ -1,1 +1,9 @@
-{"component":"component-hls-xsgb-ml","compName":"compName-hls-xsgb-ml","compDesc":"Component description information"}
+{
+  "component": "hls-xsgb-ml",
+  "compName": "线索关闭",
+  "compDesc": "线索关闭管理",
+  "id": "691dab05812e2f2ba3b95641",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

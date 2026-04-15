@@ -1,0 +1,9 @@
+{
+  "component": "addbgcx-component",
+  "compName": "新建变更查询",
+  "compDesc": "替换标准的新建变更查询",
+  "id": "69ded71be4b01bb644e0a2d1",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

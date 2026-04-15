@@ -1,18 +1,34 @@
 <template>
     <div>
       <el-form label-position="right" label-width="100px" :model="gjxx" :rules="rules">
-
-        <el-form-item label="丢弃原因" >
-          <el-select v-model="gjxx.dqyyselect" filterable placeholder="请选择" style="width:350px">
-            <el-option v-for="item in dqyyselectOptions" :key="item.dvalue" :label="item.dlabel" :value="item.dvalue">
+        <el-form-item label="是否业务相关">
+          <el-switch v-model="gjxx.qrgj"></el-switch>
+        </el-form-item>
+        <el-form-item label="装置行业" v-if="this.gjxx.qrgj == true">
+          <el-select v-model="gjxx.zzhy" filterable placeholder="请选择" style="width:350px">
+            <el-option v-for="item in zzhyOptions" :key="item.dvalue" :label="item.dlabel" :value="item.dvalue">
             </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="其他原因说明" v-if="this.gjxx.dqyyselect == '其他'">
+        <!-- <el-form-item label="商机负责人" v-if="this.gjxx.qrgj == true">
+          <el-select v-model="gjxx.sjfzr" filterable placeholder="请选择" style="width: 350px;">
+            <el-option v-for="item in sjfzrOptions" :key="item.value" :label="item.label" :value="item.value">
+            </el-option>
+          </el-select>
+        </el-form-item> -->
+        <el-form-item label="确认业主单位" v-if="this.gjxx.qrgj == true && isshowKh()">
+          <el-select v-model="gjxx.qryzdw" filterable remote reserve-keyword :remote-method="loadKh" :loading="loading"
+            placeholder="请选择" style="width: 350px;">
+            <el-option v-for="item in khOptions" :key="item.value" :label="item.label" :value="item.value">
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="丢弃原因" v-if="this.gjxx.qrgj == false">
           <el-input v-model="gjxx.dqyy" type="textarea" autosize placeholder="请输入内容"></el-input>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="onCancel" size="small" >提交</el-button>
+          <el-button type="primary" @click="onSubmit" size="small" v-if="this.gjxx.qrgj == true">提交</el-button>
+          <el-button type="primary" @click="onCancel" size="small" v-if="this.gjxx.qrgj == false">提交</el-button>
         </el-form-item>
       </el-form>
   
@@ -59,7 +75,7 @@
           isLocal: false,
           fullscreenLoading: false,
           componentInfo: {
-            component: "hls-xsgj-mllist",
+            component: "hls-xsgj-mlcs",
             compName: "跟进线索模态框",
             icon: "#icon-anniu",
             sort: 1,
@@ -238,10 +254,8 @@
             id: "",
             qrgj: true,
             dqyy: "",
-            qryzdw: "",
-            dqyyselect:""
+            qryzdw: ""
           },
-          dqyyselectOptions: [],
           zzhyOptions: [],
           // sjfzrOptions: [],
           khOptions: [],
@@ -259,7 +273,12 @@
         this.isLocal = fus.isLocal();
       },
       mounted() {
+        // console.log("当前组件：hls_sczz.vue");
+        // this.getsczz();
         this.loadZzhy();
+        this.loadKh();
+        // fco.init().username(this.elePropObj.username).password(this.elePropObj.password).init();
+  
       },
       destroyed() {
         let myDestroyed = eval(
@@ -321,28 +340,76 @@
         loadZzhy() {
           fco.init().username(this.elePropObj.username).password(this.elePropObj.password).init();
           let fcs = this.changeFcs();
-          this.dqyyselectOptions = fcs.cqlQuery("dataOption", `select dvalue,dlabel from dataOption where dtype= '线索放弃类型' and is_deleted = 0 order by dorder asc`);
+          this.zzhyOptions = fcs.cqlQuery("dataOption", `select dvalue,dlabel from dataOption where dtype= '杭和装置行业' and is_deleted = 0 order by dorder asc`);
+        },
+        loadKh(query) {
+          let fcs = this.changeFcs();
+          if (this.isEmpty(query)) {
+            //this.khOptions = fcs.cqlQuery("Account", "select id as value, name as label from Account where is_deleted = 0 and recordtype = '2023E465B90CD0EsVM4N' and id not in ('0012018DCDFCAC74wd6v', '001202307312DF6RbniB', '0012023090D07B4JtAaH', '001202320F6F120YwLk2', '0012023258FB2B13PupW', '0012023260FF965REMbt', '00120232DC6FD75ZsSNj', '00120232FE8A661Iwu9U', '00120233D47C3B9t6K2q', '00120234219ED3AjhdPQ', '00120236AC5E987fhGoK', '00120237D3327C1CTfBQ', '0012023844F707Am5gPz', '00120238474A82ATwvIW', '0012023A0AA8580jhb8C', '0012023A525901ExsBQC', '0012023AF234F79ChY0J', '0012023B790A5E2gE0cx', '0012023C32A7621ygSVl', '0012023C4C24AACNjiOw') and ownerid !='0052023A0629C26G0oM2' limit 20");
+          } else {
+            this.khOptions = fcs.cqlQuery("Account", `select id as value, name as label from Account where is_deleted = 0 and recordtype = '2023E465B90CD0EsVM4N' and id not in ('0012018DCDFCAC74wd6v', '001202307312DF6RbniB', '0012023090D07B4JtAaH', '001202320F6F120YwLk2', '0012023258FB2B13PupW', '0012023260FF965REMbt', '00120232DC6FD75ZsSNj', '00120232FE8A661Iwu9U', '00120233D47C3B9t6K2q', '00120234219ED3AjhdPQ', '00120236AC5E987fhGoK', '00120237D3327C1CTfBQ', '0012023844F707Am5gPz', '00120238474A82ATwvIW', '0012023A0AA8580jhb8C', '0012023A525901ExsBQC', '0012023AF234F79ChY0J', '0012023B790A5E2gE0cx', '0012023C32A7621ygSVl', '0012023C4C24AACNjiOw') and ownerid !='0052023A0629C26G0oM2' and  name like '%${query}%' limit 20`);
+          }
+        },
+        isshowKh() {
+          let fcs = this.changeFcs();
+          let oppId = fus.getDetailId();
+          let opp = fcs.cqlQuery("xsxx", `select * from xsxx where id = '${oppId}'`);
+          console.log(opp[0]);
+          let qryzdw = opp[0].qryzdw;
+          if (!this.isEmpty(qryzdw)) {
+            this.gjxx.qryzdw = qryzdw;
+            return false;
+          } else {
+            return true;
+          }
+        },
+        // loadSjfzr() {
+        //   let fcs = this.changeFcs();
+        //   this.sjfzrOptions = fcs.cqlQuery("ccuser", `select id as value, CONCAT(employeenum ,'-',name) as label from ccuser where is_deleted = 0 and CONCAT(employeenum ,'-',name) is not null`);
+        // },
+        // getsczz() {
+        //   fco.init().username(this.elePropObj.username).password(this.elePropObj.password).init();
+        //   let xmid = fus.getDetailId();
+        //   let result = fco.callJava().class("Xmsczz").method("getsczz").params().string(xmid).send();
+        //   if (result.returnInfo) {
+        //     this.$message.error(result.returnInfo);
+        //   } else {
+        //     this.tableData = result.data.message;
+        //   }
+        // },
+  
+        onSubmit() {
+          if (this.isEmpty(this.gjxx.zzhy) || this.isEmpty(this.gjxx.qryzdw)) {
+            this.errorMsg("装置行业与确认业主单位不能为空");
+            return;
+          } else {
+            let oppId = fus.getDetailId();
+            if (!this.isEmpty(oppId)) {
+              this.gjxx.id = oppId;
+              let result = fco.callJava().class("Xsxx").method("genjin").params().map(this.gjxx).send();
+              if (result.data.code == 200) {
+                this.successMsg("跟进成功");
+                fus.closeDialog("线索跟进");
+                // fus.refreshList();
+                location.reload();
+              } else {
+                this.$message.error(result.returnInfo);
+              }
+            }
+          }
         },
         onCancel() {
-          let dqyyselectvale = this.gjxx.dqyyselect;
-          if(dqyyselectvale && dqyyselectvale!="其他")
-          {
-              this.gjxx.dqyy = dqyyselectvale;
-          }
           if (this.isEmpty(this.gjxx.dqyy)) {
             this.errorMsg("丢弃原因不能为空");
             return;
           } else {
-            if(dqyyselectvale && dqyyselectvale=="其他")
-          {
-              this.gjxx.dqyy = "其他："+ this.gjxx.dqyy;
-          }
-          let ids = $CCDK.CCList.getSelected();
-            if (!this.isEmpty(ids)) {
-              let result = fco.callJava().class("Xsxx").method("bacthDroppedztandyy").params().string(ids).string(this.gjxx.dqyy).send();
+            let oppId = fus.getDetailId();
+            if (!this.isEmpty(oppId)) {
+              this.gjxx.id = oppId;
+              let result = fco.callJava().class("Xsxx").method("diuqi").params().map(this.gjxx).send();
               if (result.data.code == 200) {
                 this.successMsg("丢弃成功");
-                fus.closeDialog("线索放弃");
+                fus.closeDialog("线索跟进");
                 // fus.refreshList();
                 location.reload();
               } else {

@@ -1,0 +1,9 @@
+{
+  "component": "hls-xszp-ml",
+  "compName": "线索指派模态框",
+  "compDesc": "弹出线索指派的模态框",
+  "id": "65f78c9fe4b0507e85e1ae57",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

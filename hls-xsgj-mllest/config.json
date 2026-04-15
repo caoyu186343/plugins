@@ -1,0 +1,9 @@
+{
+  "component": "hls-xsgj-mllest",
+  "compName": "hls-xsgj-mllest",
+  "compDesc": "Component description information",
+  "id": "677fbe59e1c1247c997983b0",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

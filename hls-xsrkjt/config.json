@@ -1,0 +1,9 @@
+{
+  "component": "hls-xsrkjt",
+  "compName": "销售认款（交通）",
+  "compDesc": "销售认款界面（交通）",
+  "id": "65d325ede4b0507e85e1ab5f",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

@@ -33,17 +33,17 @@
                   style="width: 100%"
                 >
                   <el-option
-                  v-for="item in zzhyOptions"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                />
+                    v-for="item in zzhyOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
                 </el-select>
               </el-form-item>
             </el-col>
 
             <el-col :span="8">
-              <el-form-item label="线索分类" prop="xsfl" v-if="this.gjxx.qrgj == false && this.isOldProcess == false">
+              <el-form-item label="线索分类" prop="xsfl" v-if="!isOldProcess">
                 <el-select
                   v-model="gjxx.xsfl"
                   filterable
@@ -270,7 +270,7 @@
                 v-model="form.xmlx"
                 placeholder="请选择项目类型"
                 clearable
-                @change="handleProjectTypeChange"
+                @click="handleProjectTypeChange"
               >
                 <el-option
                   v-for="item in xmlxOptions"
@@ -281,16 +281,30 @@
               </el-select>
             </el-form-item>
           </el-col>
+          <!-- 设计院字段：精准放在项目类型后面（第三行第二个列） -->
           <el-col :span="8">
             <el-form-item
-              label="国外控制系统软件硬件型号"
-              prop="gwkzxtrjyyjxh"
-              v-if="showForeignSystemField"
+              label="设计院"
+              prop="sjy"
+              v-if="showxszsjDetail"
             >
-              <el-input
-                v-model="form.gwkzxtrjyyjxh"
-                placeholder="请输入国外控制系统软件硬件型号"
-              />
+              <el-select
+                v-model="form.sjy"
+                filterable
+                remote
+                reserve-keyword
+                :remote-method="loadSjy"
+                :loading="sjyLoading"
+                placeholder="请输入设计院名称搜索"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="item in sjyOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="8" v-if="showOriginalContractField">
@@ -313,31 +327,65 @@
           </el-col>
         </el-row>
 
-        <!-- 国外系统相关字段行2（条件显示） -->
-        <el-row :gutter="20" v-if="showForeignSystemField">
-          <el-col :span="8">
-            <el-form-item label="国外控制系统厂家" prop="gwkzxtcj">
-              <el-input
-                v-model="form.gwkzxtcj"
-                placeholder="请输入国外控制系统厂家"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="是否主装置" prop="sfzzz">
+        <!-- 国外系统相关字段行1（条件显示） -->
+<el-row :gutter="20" v-if="showForeignSystemField">
+  <el-col :span="8">
+    <el-form-item label="国外控制系统厂家" prop="gwkzxtcj" required>
+      <el-select
+        v-model="form.gwkzxtcj"
+        placeholder="请选择国外控制系统厂家"
+        clearable
+        style="width: 100%"
+        @change="handleGwkzxtcjChange"
+      >
+        <el-option
+          v-for="item in gwkzxtcjOptions"
+          :key="item.value"
+          :label="item.label"
+          :value="item.value"
+        />
+      </el-select>
+    </el-form-item>
+  </el-col>
+  <el-col :span="8">
+            <el-form-item label="国外控制系统软件硬件型号" prop="gwkzxtrjyyjxh" required>
               <el-select
-                v-model="form.sfzzz"
-                placeholder="请选择是否主装置"
+                v-model="form.gwkzxtrjyyjxh"
+                placeholder="请选择国外控制系统软件硬件型号"
+                multiple
+                filterable
                 clearable
+                style="width: 100%"
+                @change="handleGwkzxtrjyyjxhChange"
               >
-                <el-option label="是" value="是" />
-                <el-option label="否" value="否" />
+                <el-option
+                  v-for="item in currentGwkzxtrjyyjxhOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
-            <el-form-item label="配置点数" prop="pzds">
-              <el-input v-model="form.pzds" placeholder="请输入配置点数" />
+  
+</el-row>
+
+        <!-- 国外系统相关字段行2（条件显示） -->
+        <el-row :gutter="20" v-if="showForeignSystemField">
+          <el-col :span="8" v-if="form.gwkzxtcj === '其他'">
+    <el-form-item label="其他厂家" prop="gwkzxtcjOther" required>
+      <el-input
+        v-model="form.gwkzxtcjOther"
+        placeholder="请输入其他厂家名称"
+      />
+    </el-form-item>
+  </el-col>
+          <el-col :span="8" v-if="form.gwkzxtrjyyjxh.includes('其他')">
+            <el-form-item label="其他型号" prop="gwkzxtrjyyjxhOther" required>
+              <el-input
+                v-model="form.gwkzxtrjyyjxhOther"
+                placeholder="请输入其他型号"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -607,14 +655,15 @@ export default {
       }
     };
 
-    // 国外控制系统厂家必填验证
-    const validateForeignSystem = (rule, value, callback) => {
-      if (this.showForeignSystemField && !value) {
-        callback(new Error("国外控制系统厂家为必填项"));
-      } else {
-        callback();
-      }
-    };
+    // 修正为通用校验（若保留）
+    //const validateForeignSystem = (rule, value, callback) => {
+    //  if (this.showForeignSystemField && !value) {
+    //    const msg = rule.field === 'gwkzxtcj' ? "国外控制系统厂家为必填项" : "国外控制系统软件硬件型号为必填项";
+    //    callback(new Error(msg));
+    //  } else {
+    //    callback();
+    //  }
+    //};
 
     // 原合同台账必填验证
     const validateOriginalContract = (rule, value, callback) => {
@@ -630,7 +679,6 @@ export default {
         compName: "hls-xszsjyz-sjyz",
         compDesc: "Component ywx information",
       },
-      isLock: false,
       // ========== 线索跟进数据 ==========
       gjxx: {
         zzhy: "",
@@ -643,8 +691,7 @@ export default {
         cfsjbhcjsj: "",
         xsfl: "",
         isOldProcess: false,
-        showKhField:""
-
+        showKhField:true,
       },
       gjxxRules: {
         zzhy: [
@@ -676,6 +723,9 @@ export default {
       ],
       khOptions: [],
       sjbhOptions: [],
+      // 新增设计院相关选项和加载状态
+      sjyOptions: [],
+      sjyLoading: false,
 
       // 加载状态
       khLoading: false,
@@ -684,31 +734,7 @@ export default {
       // 是否为旧流程
       isOldProcess: false,
       departmentList: [
-        
-        "10012301",
-        "10012303",
-        "10012306",
-        "10012311",
-        "10012302",
-        "10012308",
-        "10012304",
-        "10012305",
-        "10012309",
-        "10012307",
-        "10012310",
-        "10012409",
-        "10012333",
-        "10012335",
-        "10012339",
-        "10012334",
-        "10012342",
-        "10012338",
-        "10012341",
-        "10012340",
-        "10012337",
-        "10012336",
-        "10012365"
-
+        "10012301","10012303","10012306","10012311","10012302","10012308","10012304","10012305","10012309","10012307","10012310","10012409","10012333","10012335","10012339","10012334","10012342","10012338","10012341","10012365","10012340","10012337","10012336"
       ],
       // ========== 商机转换部分数据 ==========
       form: {
@@ -721,18 +747,20 @@ export default {
         zyt: "", // 主业态
         qtyt: "", // 其他业态
         xmlx: "", // 项目类型
-        gwkzxtrjyyjxh: "", // 国外控制系统软件硬件型号
-        gwkzxtcj: "", // 国外控制系统厂家
-        sfzzz: "", // 是否主装置（新增字段）
-        pzds: "", // 配置点数（新增字段）
         yhttz: "", // 原合同台账ID
         yhttzName: "", // 原合同台账名称（显示用）
         yjhtyjrq: "", // 预计合同移交日期
         yjccrq: "", // 预计出厂日期
         yjtyrq: "", // 预计投运日期
         cpxxx: [], // 产品线信息
+        sjy: "", // 新增：设计院字段（放在form里）
+        gwkzxtcj: "", // 国外控制系统厂家（新增）
+        gwkzxtcjOther: "", // 其他厂家（新增）
+        gwkzxtrjyyjxh: [], // 国外控制系统软件硬件型号（多选，新增）
+        gwkzxtrjyyjxhOther: "", // 其他型号（新增）
       },
       loading: false,
+      
       // 产品线弹窗相关数据
       productDialogVisible: false,
       currentEditIndex: -1,
@@ -788,11 +816,11 @@ export default {
         qtyt: [
           { required: true, message: "请选择其他业态", trigger: "change" },
         ],
-        gwkzxtcj: [{ validator: validateForeignSystem, trigger: "blur" }],
+        
         xmlx: [
           { required: true, message: "请选择项目类型", trigger: "change" },
         ],
-        gwkzxtrjyyjxh: [{ validator: validateForeignSystem, trigger: "blur" }],
+        
         yhttz: [{ validator: validateOriginalContract, trigger: "change" }],
         yjhtyjrq: [
           {
@@ -810,6 +838,23 @@ export default {
           { required: true, message: "请选择预计投运日期", trigger: "change" },
           { validator: validateDates, trigger: "change" },
         ],
+        // 新增：设计院字段校验规则
+        sjy: [
+          { required: true, message: "请选择设计院", trigger: "change" },
+        ],
+        gwkzxtcj: [
+        { required: true, message: "请选择国外控制系统厂家", trigger: "change" },
+        ],
+        gwkzxtcjOther: [
+          { required: true, message: "请输入其他厂家", trigger: "blur" },
+        ],
+        gwkzxtrjyyjxh: [
+          { required: true, message: "请选择国外控制系统软件硬件型号", trigger: "change" },
+        ],
+        gwkzxtrjyyjxhOther: [
+          { required: true, message: "请输入其他型号", trigger: "blur" },
+        ],
+        
       },
       // 下拉选项数据
       ztOptions: [
@@ -830,122 +875,199 @@ export default {
           value: "海外工业自动化（海外直销）",
         },
       ],
+      gwkzxtcjOptions: [
+      { label: "横河YOKOGAWA", value: "横河YOKOGAWA" },
+      { label: "霍尼韦尔HONEYWELL", value: "霍尼韦尔HONEYWELL" },
+      { label: "西门子SIEMENS", value: "西门子SIEMENS" },
+      { label: "罗克韦尔", value: "罗克韦尔" },
+      { label: "GE", value: "GE" },
+      { label: "艾默生EMERSON", value: "艾默生EMERSON" },
+      { label: "ABB", value: "ABB" },
+      { label: "施耐德Schneider", value: "施耐德Schneider" },
+      { label: "其他", value: "其他" },
+    ],
+    // 按厂家对应型号的映射（用于动态切换型号选项）
+    gwkzxtrjyyjxhMap: {
+      "横河YOKOGAWA": [
+        { label: "centum CS", value: "centum CS" },
+        { label: "cs 3000", value: "cs 3000" },
+        { label: "centum VP", value: "centum VP" },
+        { label: "ProSafe", value: "ProSafe" },
+        { label: "其他", value: "其他" },
+      ],
+      "霍尼韦尔HONEYWELL": [
+        { label: "TPS", value: "TPS" },
+        { label: "PKS300", value: "PKS300" },
+        { label: "PKS200", value: "PKS200" },
+        { label: "PlantCruise", value: "PlantCruise" },
+        { label: "SM(Safety Manager)", value: "SM(Safety Manager)" },
+        { label: "其他", value: "其他" },
+      ],
+      "西门子SIEMENS": [
+        { label: "S7-300", value: "S7-300" },
+        { label: "S7-200", value: "S7-200" },
+        { label: "S7-1200", value: "S7-1200" },
+        { label: "S7-1500", value: "S7-1500" },
+        { label: "S7-SMART", value: "S7-SMART" },
+        { label: "PCS7", value: "PCS7" },
+        { label: "WINCC", value: "WINCC" },
+        { label: "其他", value: "其他" },
+      ],
+      "罗克韦尔": [
+        { label: "AB", value: "AB" },
+        { label: "其他", value: "其他" },
+      ],
+      "GE": [
+        { label: "IFIX", value: "IFIX" },
+        { label: "其他", value: "其他" },
+      ],
+      "艾默生EMERSON": [
+        { label: "Ovation", value: "Ovation" },
+        { label: "艾默生Deltav", value: "艾默生Deltav" },
+        { label: "其他", value: "其他" },
+      ],
+      "ABB": [
+        { label: "ABB 800xA", value: "ABB 800xA" },
+        { label: "其他", value: "其他" },
+      ],
+      "施耐德Schneider": [
+        { label: "Tricon SIS", value: "Tricon SIS" },
+        { label: "Foxboro I/A Series", value: "Foxboro I/A Series" },
+        { label: "其他", value: "其他" },
+      ],
+      "其他": [
+        { label: "其他", value: "其他" },
+      ],
+    },
       businessLineToOpportunityZyt: {
-// 控制系统关联业务
-  "控制系统": [
-    "国产化替代",
-    "100% 国产化",
-    "IOI工品优集", 
-    "服务业务",
-    "智能工厂",
-    "EPC总包",
-    "仪控总包",
-    "仪表单品",
-    "PA/FA协同"
-  ],
-  
-  // 仪表单品关联业务
-  "仪表单品": [
-    "国产化替代",
-    "100% 国产化",
-    "IOI工品优集", 
-    "服务业务",
-    "智能工厂",
-    "EPC总包",
-    "仪控总包",
-    "控制系统",
-    "PA/FA协同"
-  ],
-  
-  // 智能工厂关联业务
-  "智能工厂": [
-    "国产化替代",
-    "100% 国产化",
-    "IOI工品优集", 
-    "服务业务",
-    "EPC总包",
-    "仪控总包",
-    "控制系统",
-    "仪表单品",
-    "PA/FA协同"
-  ],
-  
-  // 服务业务关联业务
-  "服务业务": [
-    "国产化替代",
-    "100% 国产化",
-    "IOI工品优集", 
-    "智能工厂",
-    "EPC总包",
-    "控制系统",
-    "仪控总包",
-    "仪表单品",
-    "PA/FA协同"
-  ],
-  
-  // 仪控总包关联业务
-  "仪控总包": [
-    "国产化替代",
-    "100% 国产化",
-    "IOI工品优集", 
-    "服务业务",
-    "智能工厂",
-    "PA/FA协同",
-    "EPC总包"
-  ],
-  
-  // EPC总包关联业务
-  "EPC总包": [
-    "服务业务",
-    "智能工厂",
-    "控制系统",
-    "仪表单品",
-    "PA/FA协同",
-    "仪控总包",
-    "国产化替代",
-    "100% 国产化",
-    "IOI工品优集"
-  ],
-  
-  // PA/FA协同关联业务
-  "PA/FA协同": [
-    "控制系统",
-    "仪表单品",
-    "智能工厂",
-    "服务业务",
-    "仪控总包",
-    "EPC总包",
-    "国产化替代",
-    "100% 国产化",
-    "IOI工品优集"
-  ],
-  
-  // 国产化替代关联业务
-  "国产化": [
-    "控制系统",
-    "仪表单品",
-    "智能工厂",
-    "服务业务",
-    "仪控总包",
-    "EPC总包",
-    "PA/FA协同",
-    "国产化替代",
-    "100% 国产化",
-    "IOI工品优集",
-  ],
-  
-  // IOI工品优集关联业务
-  "IOI工品优集": [
-    "服务业务",
-    "智能工厂",
-    "EPC总包",
-    "仪控总包",
-    "控制系统",
-    "仪表单品",
-    "国产化替代",
-    "100%国产化",
-    "PA/FA协同"
-  ]
+        // 控制系统关联业务
+        "控制系统": [
+          "国产化替代",
+          "100%国产化",
+          "IOI工品优集", 
+          "服务业务",
+          "智能工厂",
+          "EPC总包",
+          "仪控总包",
+          "仪表单品",
+          "PA/FA协同"
+        ],
+        
+        // 仪表单品关联业务
+        "仪表单品": [
+          "国产化替代",
+          "100%国产化",
+          "IOI工品优集", 
+          "服务业务",
+          "智能工厂",
+          "EPC总包",
+          "仪控总包",
+          "控制系统",
+          "PA/FA协同"
+        ],
+        
+        // 智能工厂关联业务
+        "智能工厂": [
+          "国产化替代",
+          "100%国产化",
+          "IOI工品优集", 
+          "服务业务",
+          "EPC总包",
+          "仪控总包",
+          "控制系统",
+          "仪表单品",
+          "PA/FA协同"
+        ],
+        
+        // 服务业务关联业务
+        "服务业务": [
+          "国产化替代",
+          "100%国产化",
+          "IOI工品优集", 
+          "智能工厂",
+          "EPC总包",
+          "控制系统",
+          "仪控总包",
+          "仪表单品",
+          "PA/FA协同"
+        ],
+        
+        // 仪控总包关联业务
+        "仪控总包": [
+          "国产化替代",
+          "100%国产化",
+          "IOI工品优集", 
+          "服务业务",
+          "智能工厂",
+          "PA/FA协同",
+          "EPC总包"
+        ],
+        
+        // EPC总包关联业务
+        "EPC总包": [
+          "服务业务",
+          "智能工厂",
+          "控制系统",
+          "仪表单品",
+          "PA/FA协同",
+          "仪控总包",
+          "国产化替代",
+          "100%国产化",
+          "IOI工品优集"
+        ],
+        
+        // PA/FA协同关联业务
+        "PA/FA协同": [
+          "控制系统",
+          "仪表单品",
+          "智能工厂",
+          "服务业务",
+          "仪控总包",
+          "EPC总包",
+          "国产化替代",
+          "100%国产化",
+          "IOI工品优集"
+        ],
+        
+        // 国产化替代关联业务
+        "国产化": [
+          "控制系统",
+          "仪表单品",
+          "智能工厂",
+          "服务业务",
+          "仪控总包",
+          "EPC总包",
+          "PA/FA协同",
+          "国产化替代",
+          "100%国产化",
+          "IOI工品优集",
+        ],
+        
+        // IOI工品优集关联业务
+        "IOI工品优集": [
+          "服务业务",
+          "智能工厂",
+          "EPC总包",
+          "仪控总包",
+          "控制系统",
+          "仪表单品",
+          "国产化替代",
+          "100%国产化",
+          "PA/FA协同"
+        ],
+        "其他": [
+          "控制系统",
+          "仪表单品",
+          "智能工厂",
+          "服务业务",
+          "仪控总包",
+          "PA/FA协同",
+          "EPC总包",
+          "国产化替代",
+          "IOI工品优集",
+          "100%国产化",
+          "无"
+        ],
       },
       businessLineToOpportunityType: {
         系统销售业务: [
@@ -1104,6 +1226,7 @@ export default {
         { label: "PA/FA协同", value: "PA/FA协同" },
         { label: "国产化", value: "国产化" },
         { label: "IOI工品优集", value: "IOI工品优集" },
+        { label: "其他", value: "其他" },
       ],
       qtytOptions: [
         { label: "控制系统", value: "控制系统" },
@@ -1116,6 +1239,7 @@ export default {
         { label: "国产化替代", value: "国产化替代" },
         { label: "100%国产化", value: "100%国产化" },
         { label: "IOI工品优集", value: "IOI工品优集" },
+        { label: "无", value: "无" },
       ],
       xmlxOptions: [
         { label: "新建", value: "新建" },
@@ -1123,12 +1247,13 @@ export default {
         // { label: "国外系统改造", value: "国外系统改造" },
         { label: "搬迁", value: "搬迁" },
       ],
+      
     };
   },
   computed: {
-    showForeignSystemField() {
-      return this.form.xmlx === "国外系统改造";
-    },
+    //showForeignSystemField() {
+    //  return this.form.xmlx === "国外系统改造";
+    //},
     // 显示原合同台账字段
     showOriginalContractField() {
       const isSystemService = this.form.ywx === "系统服务业务";
@@ -1143,8 +1268,7 @@ export default {
         this.form.sjlx === "退役系统升级项目合同" ||
         this.form.sjlx === "点检服务合同" ||
         this.form.sjlx === "年保/维保服务合同" ||
-        this.form.sjlx === "产品维修服务合同" ||
-        this.form.sjlx === "仪表产品销售合同";
+        this.form.sjlx === "产品维修服务合同" ;
       return isSystemService || isServiceContract;
     },
     // showKhField() {
@@ -1152,12 +1276,24 @@ export default {
     //   return this.isshowKh();
     // },
     showxszsjDetail() {
-      if (this.gjxx.xsfl === "热线索" && this.gjxx.qrgj === false && this.isOldProcess === false) {
+      if (this.gjxx.xsfl === "热线索" && this.gjxx.qrgj === false) {
         return true;
       } else {
         return false;
       }
     },
+    // 新增：判断是否显示国外系统相关字段
+      showForeignSystemField() {
+        const qtytList = Array.isArray(this.form.qtyt) ? this.form.qtyt : (this.form.qtyt ? this.form.qtyt.split(',') : []);
+        const hasGuoChanHuaTiDai = qtytList.some(item => item.trim() === "国产化替代");
+        const has100GuoChanHua = qtytList.some(item => item.replace(/\s+/g, '') === "100%国产化");
+        return hasGuoChanHuaTiDai || has100GuoChanHua;
+      },
+      // 动态获取当前厂家对应的型号选项
+      currentGwkzxtrjyyjxhOptions() {
+        return this.gwkzxtrjyyjxhMap[this.form.gwkzxtcj] || [];
+      },
+    
   },
   mounted() {
     this.form.sjmc = localStorage.getItem("xxxxName");
@@ -1207,7 +1343,8 @@ export default {
       if (opp && opp.length > 0) {
         const department = opp[0].department;
         if (department) {
-          this.isOldProcess = this.departmentList.indexOf(department) === -1;
+          //this.isOldProcess = this.departmentList.indexOf(department) === -1;
+          this.isOldProcess = false;
           if (this.isOldProcess) {
             this.gjxx.xsfl = "热线索";
           }
@@ -1252,6 +1389,26 @@ export default {
 
       this.khOptions = fcs.cqlQuery("Account", sql);
       this.khLoading = false;
+    },
+
+    // 新增：加载设计院（查询逻辑和业主单位完全一致）
+    loadSjy(query) {
+      const fcs = this.changeFcs();
+      this.sjyLoading = true;
+
+      let sql =
+        "select id as value, name as label from Account where is_deleted = 0 and recordtype = '2023E465B90CD0EsVM4N'";
+      sql +=
+        " and id not in ('0012018DCDFCAC74wd6v', '001202307312DF6RbniB', '0012023090D07B4JtAaH')";
+      sql += " and ownerid !='0052023A0629C26G0oM2'";
+
+      if (query) {
+        sql += ` and name like '%${query}%'`;
+      }
+      sql += " limit 20";
+
+      this.sjyOptions = fcs.cqlQuery("Account", sql);
+      this.sjyLoading = false;
     },
 
     // 加载商机编号
@@ -1372,7 +1529,9 @@ export default {
         // 处理放弃原因
         if (this.gjxx.dqyyselect === "其他") {
           this.gjxx.dqyy = "其他：" + this.gjxx.dqyy;
-        } else if (this.gjxx.dqyyselect !== "与已建立的商机重复") {
+        // } else if (this.gjxx.dqyyselect !== "与已建立的商机重复") {
+          } else{
+
           this.gjxx.dqyy = this.gjxx.dqyyselect;
         }
 
@@ -1465,6 +1624,7 @@ export default {
         cfsjbhcjsj: "",
         xsfl: "",
         isOldProcess: this.isOldProcess,
+        showKhField: this.isshowKh()
       };
       if (this.isOldProcess) {
         this.gjxx.xsfl = "热线索";
@@ -1709,64 +1869,97 @@ export default {
 
       return true;
     },
+    // 处理厂家变更：清空型号和其他字段
+  handleGwkzxtcjChange() {
+    this.form.gwkzxtrjyyjxh = [];
+    this.form.gwkzxtrjyyjxhOther = "";
+    this.form.gwkzxtcjOther = "";
+  },
+  // 处理型号变更：若未选「其他」则清空其他型号字段
+  handleGwkzxtrjyyjxhChange(newVal) {
+    if (!newVal.includes("其他")) {
+      this.form.gwkzxtrjyyjxhOther = "";
+    }
+  },
     // 提交表单
-    submitForm() {
-      this.loading = true;
-      if (!this.gjxx.qrgj) {
-        if (this.gjxx.xsfl === "" || this.isEmpty(this.gjxx.xsfl)) {
-          this.$message.error("请选择线索分类");
-          this.loading = false;
-          return;
-        }
-        if (this.gjxx.xsfl === "热线索") {
-          
-          if (this.isOldProcess) {
-
-            
-
-            console.log("handleGjxxSubmit");
-            this.handleGjxxSubmit();
-          } else {
-          
-            // 处理放弃原因
-            if (this.form.zzhy != this.gjxx.zzhy) {
-                this.$message.error("请检查页面填写的装置行业是否一致。");
-                this.loading = false;
-                return;
-            }
-
-
-
-            console.log("xszsjSubmit");
-            // 新流程热线索：提交转换前也需要校验跟进信息（含确认业主单位）
-            this.$refs.gjxxFormRef.validate((valid) => {
-              if (!valid) {
-                this.$message.error("请完善线索跟进信息");
-                this.loading = false;
-                return;
-              }
-                let tjqryzdw = this.gjxx.qryzdw ;
-                if(tjqryzdw){
-                    const fcs = this.changeFcs();
-                    let Accounts=fcs.cqlQuery("Account",`select id  from Account where  id='${tjqryzdw}' and arzz is not null `);
-                    if(Accounts.length == 0){
-                        this.$message.error("请先维护确认业主单位AR组长！");
-                    }                  
-                }
-
-
-              this.xszsjSubmit();
-            });
-          }
-        } else {
-          console.log("handleGjxxSubmit");
-          this.handleGjxxSubmit();
-        }
+    // 1. 在submitForm方法中新增校验逻辑（插入到xszsjSubmit调用前）
+submitForm() {
+  this.loading = true;
+  if (!this.gjxx.qrgj) {
+    if (this.gjxx.xsfl === "" || this.isEmpty(this.gjxx.xsfl)) {
+      this.$message.error("请选择线索分类");
+      this.loading = false;
+      return;
+    }
+    if (this.gjxx.xsfl === "热线索") {
+      console.log("线索分类是热线索",this.isOldProcess);
+      if (this.isOldProcess) {
+        console.log("handleGjxxSubmit");
+        this.handleGjxxSubmit();
       } else {
-        console.log("handleGjxxCancel");
-        this.handleGjxxCancel();
+        // ========== 新增校验逻辑开始 ==========
+        // 主业态选择国产化时校验其他业态
+        if (this.form.zyt === "国产化") {
+          // 处理其他业态数据（兼容数组/字符串格式）
+          const qtytList = Array.isArray(this.form.qtyt) 
+            ? this.form.qtyt 
+            : (this.form.qtyt ? this.form.qtyt.split(',') : []);
+          
+          // 去除空格并检查是否包含指定选项
+          const hasGuoChanHuaTiDai = qtytList.some(item => item.trim() === "国产化替代");
+          const has100GuoChanHua = qtytList.some(item => item.replace(/\s+/g, '') === "100%国产化");
+          
+          if (!hasGuoChanHuaTiDai && !has100GuoChanHua) {
+            this.$alert('其他业态请选择"100%国产化"或/且"国产化替代"', '校验提示', {
+              confirmButtonText: '确定',
+              type: 'error'
+            });
+            this.loading = false;
+            return;
+          }// 新增国外系统字段必填校验
+        if (this.showForeignSystemField) {
+          if (!this.form.gwkzxtcj) {
+            this.$message.error("请选择国外控制系统厂家");
+            this.loading = false;
+            return;
+          }
+          if (this.form.gwkzxtcj === "其他" && !this.form.gwkzxtcjOther) {
+            this.$message.error("请输入其他厂家名称");
+            this.loading = false;
+            return;
+          }
+          if (!this.form.gwkzxtrjyyjxh || this.form.gwkzxtrjyyjxh.length === 0) {
+            this.$message.error("请选择国外控制系统软件硬件型号");
+            this.loading = false;
+            return;
+          }
+          if (this.form.gwkzxtrjyyjxh.includes("其他") && !this.form.gwkzxtrjyyjxhOther) {
+            this.$message.error("请输入其他型号");
+            this.loading = false;
+            return;
+          }
+        }
+        }
+        // ========== 新增校验逻辑结束 ==========
+
+        if (this.form.zzhy != this.gjxx.zzhy) {
+            this.$message.error("请检查页面填写的装置行业是否一致。");
+            this.loading = false;
+            return;
+        }
+
+        console.log("xszsjSubmit");
+        this.xszsjSubmit();
       }
-    },
+    } else {
+      console.log("handleGjxxSubmit");
+      this.handleGjxxSubmit();
+    }
+  } else {
+    console.log("handleGjxxCancel");
+    this.handleGjxxCancel();
+  }
+},
     xszsjSubmit() {
       let _this = this;
       this.$refs.formRef.validate((valid) => {
@@ -1798,88 +1991,57 @@ export default {
               argValue: JSON.stringify(this.gjxx),
             },
           ];
-          window.$CCDK.CCCommon.post(className, methodName, params)
-            .then((res) => {
-              console.log("ConversionOpportunityXSYZ Result:", res);
-              if (res.result) {
-                let resultdata = res.data;
-                if (resultdata.sucess) {
-                  this.$message.success("提交成功");
-                  setTimeout(() => {
-                    location.reload();
-                  }, 2000);
-                } else {
-                  this.$message.error(`保存数据业务异常,请联系系统管理员`);
-                  _this.loading = false;
-                }
+          window.$CCDK.CCCommon.post(className, methodName, params).then((res) => {
+            console.log("ConversionOpportunityXSYZ Result:", res);
+            if (res.result) {
+              let resultdata = res.data;
+              if (resultdata.sucess) {
+                _this.$message.success("商机转换成功！");
+                setTimeout(() => {
+                  window.location.reload();
+                }, 1500);
               } else {
-                this.$message.error(`保存数据接口异常,请联系系统管理员`);
+                _this.$message.error(`商机转换失败: ${resultdata.message}`);
                 _this.loading = false;
               }
-            })
-            .catch((error) => {
-              // 异常情况也隐藏loading
-              this.loading = false;
-              this.$message.error("请求失败");
-              console.error(error);
-            });
+            } else {
+              _this.$message.error("商机转换接口异常，请联系系统管理员！");
+              _this.loading = false;
+            }
+          });
         } else {
-          _this.loading = false;
-          this.$message.error("请完善表单信息");
-          return false;
+          this.loading = false;
+          this.$message.error("表单验证失败，请检查必填项！");
         }
       });
     },
-    // 验证日期顺序
     validateDateOrder() {
-      if (!this.form.yjccrq || !this.form.yjtyrq || !this.form.yjhtyjrq) {
-        return true; // 如果日期为空，不进行验证（由表单验证处理）
+      if (!this.form.yjhtyjrq || !this.form.yjccrq || !this.form.yjtyrq) {
+        return true;
       }
-      
-      const factoryDate = new Date(this.form.yjccrq);//预计出厂日期
-      const operationDate = new Date(this.form.yjtyrq);//预计投运日期
-      const handoverDate = new Date(this.form.yjhtyjrq);//预计合同移交
-      
-      // 3. 预计合同移交日期不能比操作日期（当前日期）晚4年
-      const currentDate = new Date();
-      const maxHandoverDate = new Date(currentDate);
-      maxHandoverDate.setFullYear(currentDate.getFullYear() + 4);
+      const handoverDate = new Date(this.form.yjhtyjrq);
+      const factoryDate = new Date(this.form.yjccrq);
+      const operationDate = new Date(this.form.yjtyrq);
 
-      if (handoverDate > maxHandoverDate) {
-        this.$message.error("预计合同移交日期不能晚于当前日期4年");
-        return false;
-      }
-
-      
-
-      if (factoryDate >= operationDate) {
-        this.$message.error("预计出厂日期必须小于预计投运日期");
-        return false;
-      }
-      
       if (handoverDate >= factoryDate) {
-        this.$message.error("预计合同移交日期必须小于预计出厂日期");
+        this.$message.error("预计合同移交日期必须早于预计出厂日期");
         return false;
       }
-
-        // 4. 预计投运日期不能比预计合同移交日期晚5年
-        const maxOperationDate = new Date(handoverDate);
-        maxOperationDate.setFullYear(handoverDate.getFullYear() + 5);
-
-        if (operationDate > maxOperationDate) {
-          this.$message.error("预计投运日期不能晚于预计合同移交日期5年");
-          return false;
-        }
-
-      
-      
+            if (factoryDate >= operationDate) {
+        this.$message.error("预计出厂日期必须早于预计投运日期");
+        return false;
+      }
       return true;
     },
-    // 重置表单
+
     resetForm() {
       this.$refs.formRef.resetFields();
-      this.form.cpxxx = [];
     },
+    
+    isEmpty(val) {
+      return val === null || val === undefined || val === "";
+    },
+
     changeFcs() {
       return {
         cqlQuery(table, sql) {
@@ -1898,10 +2060,6 @@ export default {
           return fco.open().delete(table).ids(ids).execute();
         },
       };
-    },
-
-    isEmpty(value) {
-      return !fus.notEmpty(value);
     },
   },
 };

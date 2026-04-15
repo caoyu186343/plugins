@@ -145,9 +145,25 @@ data() {
           }
           
           const idsIn = "('" + ids.join("','") + "')";
-          const sql = "select id,xsfj from xsxx where is_deleted = 0 and id in " + idsIn;
+          const sql = "select id,xsfj,zt,xsfzr,name from xsxx where is_deleted = 0 and id in " + idsIn;
           const rows = fco.open().select().from("xsxx").sql(sql);
-          
+
+          for(let row of rows){
+            console.log("线索分级检查结果", row.id, row.xsfj, row.zt, row.xsfzr);
+            if((row.zt || "").toLowerCase() !== "待决策".toLowerCase()){
+              this.errorMsg("您选择的线索“" + row.name + "”非待决策状态，不允许关闭审核");
+              // 关闭弹窗并刷新页面
+              setTimeout(() => {
+                if (typeof fus !== 'undefined' && fus.closeDialog) {
+                  fus.closeDialog("线索关闭审核");
+                }
+                // location.reload();
+              }, 500);
+              return;
+            }
+
+          }
+
           if (Array.isArray(rows) && rows.length > 0) {
             // 如果全部为B级，则不显示必填标记
             this.isBLevel = rows.every(r => (r.xsfj || "") === "B级");

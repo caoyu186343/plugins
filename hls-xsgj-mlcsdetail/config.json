@@ -1,1 +1,9 @@
-{"name":"hls-xsgj-mlcsdetail"}
+{
+  "component": "hls-xsgj-mlcsdetail",
+  "compName": "跟进线索模态框",
+  "compDesc": "弹出跟进线索的必填信息",
+  "id": "677fb176e4b0f313f3a0a279",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

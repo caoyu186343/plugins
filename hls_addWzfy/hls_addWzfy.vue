@@ -1,8 +1,21 @@
 <template>
     <div class="wzfy"
          v-loading="wzfy.loading.state"
-         :element-loading-text="wzfy.loading.text"
+         :element-loading-text="getElementLoadingText()"
     >
+        <div v-if="shouldRenderCustomLoadingText()" class="wzfy-loading-rich-text">
+            <div
+                v-for="(item, index) in getLoadingDisplayParts()"
+                :key="`${index}-${item.text}`"
+                class="wzfy-loading-rich-text-line"
+                :class="{
+                    'wzfy-loading-rich-text-line--strong': item.strong,
+                    'wzfy-loading-rich-text-line--accent': item.accent
+                }"
+            >
+                {{ item.text }}
+            </div>
+        </div>
         <el-row>
             <el-col>
                 <el-tabs v-model="wzfy.tab">
@@ -1100,6 +1113,59 @@
             myDestroyed(this);
         },
         methods: {
+            formatDateString(value) {
+                if (!value) {
+                    return "";
+                }
+                if (typeof value === "string") {
+                    return value.length >= 10 ? value.slice(0, 10) : value;
+                }
+                if (value.getFullYear) {
+                    let year = value.getFullYear();
+                    let month = `${value.getMonth() + 1}`.padStart(2, "0");
+                    let day = `${value.getDate()}`.padStart(2, "0");
+                    return `${year}-${month}-${day}`;
+                }
+                return "";
+            },
+            getLoadingDisplayParts() {
+                let text = this.wzfy.loading.text || "";
+                if (!text) {
+                    return [];
+                }
+                let strongLine = "当前项目未标记未签约特批发货标识，请反馈给项目助理确认";
+                let parts = [];
+                if (text.includes(strongLine)) {
+                    let prefix = text.replace(strongLine, "").replace(/；$/, "");
+                    if (prefix) {
+                        parts.push({
+                            text: prefix,
+                            strong: false,
+                            accent: true,
+                        });
+                    }
+                    parts.push({
+                        text: strongLine,
+                        strong: true,
+                        accent: true,
+                    });
+                    return parts;
+                }
+                return [{
+                    text,
+                    strong: false,
+                    accent: true,
+                }];
+            },
+            shouldRenderCustomLoadingText() {
+                return this.getLoadingDisplayParts().length > 0;
+            },
+            getElementLoadingText() {
+                if (this.shouldRenderCustomLoadingText()) {
+                    return "";
+                }
+                return this.wzfy.loading.text;
+            },
             myMouseover() {
                 let mouseoverEvent = eval(
                     "(false || " + this.eleEventObj.myMouseover + ")"
@@ -1235,7 +1301,7 @@
                 };
                 return {
                     tpfh(xmxx){
-                        let data=fco.open().select().from("xmzy").where(`xm='${xmxx.id}' and (lcb='项目出厂' or lcb='服务完成') and is_deleted ='0' `).one();
+                        let data=fco.open().select().from("xmzy").where(`xm='${xmxx.id}' and (lcb='项目出厂' or lcb='服务完成' or  lcb='服务阶段4' ) and is_deleted ='0' `).one();
                         if(!data){
                             return "项目没有里程碑为项目出厂的作业";
                         }
@@ -1288,7 +1354,7 @@
                                 if(ddid == undefined  || ddid == null || ddid =='')
                                 {
                                     if((wzsyjtpfh == undefined    || wzsyjtpfh == null  || wzsyjtpfh =='') && zxmbhtpbs !="1"){
-                                        return "未正式移交项目，请先申请特批，特批后找项目助理维护 未签约特批发货标识；";
+                                        return "未正式移交项目，请先申请特批，特批后找项目助理维护 未签约特批发货标识；当前项目未标记未签约特批发货标识，请反馈给项目助理确认";
                                     }else{
                                         let htbh = xmxx.name.substring(0,xmxx.name.indexOf("/")) ;
                                         //已达特批的标识，需要确认是否存在订单
@@ -1406,7 +1472,7 @@
                 base.lxyx=user.email;
                 base.fyjhrq="";
                 if(xmxx.xmccrq){
-                    base.fyjhrq=new Date(xmxx.xmccrq);
+                    base.fyjhrq=this.formatDateString(xmxx.xmccrq);
                 }
                 let tabs=this.wzfy.tabs;
                 for(let name of tabs){
@@ -2067,7 +2133,7 @@
                 }
                 let xmxx=this.wzfy.xmxx;
                 if(!wzfy.fyjhrq){
-                    wzfy.fyjhrq=new Date(xmxx.xmccrq);
+                    wzfy.fyjhrq=this.formatDateString(xmxx.xmccrq);
                 }
                 let userId=this.wzfy.userId;
                 let user=fco.open().select().from("ccuser").id(userId);
@@ -2208,10 +2274,45 @@
         box-sizing: border-box;
     }
     .wzfy {
+        position: relative;
         height: 100%;
         width: 98%;
         padding: 5px !important;
         margin: auto;
+    }
+    .wzfy-loading-rich-text{
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 2100;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+        max-width: 88%;
+    }
+    .wzfy-loading-rich-text-line{
+        line-height: 1.7;
+        white-space: nowrap;
+        text-align: center;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: rgba(255, 244, 244, 0.96);
+        color: #d33a31;
+        box-shadow: 0 8px 24px rgba(211, 58, 49, 0.16);
+        border: 1px solid rgba(211, 58, 49, 0.18);
+        font-size: 14px;
+    }
+    .wzfy-loading-rich-text-line--accent{
+        color: #d33a31;
+    }
+    .wzfy-loading-rich-text-line--strong{
+        font-weight: 700;
+        background: rgba(255, 236, 236, 0.98);
+        border-color: rgba(211, 58, 49, 0.28);
+        box-shadow: 0 10px 26px rgba(211, 58, 49, 0.22);
     }
     .wzfy .btnsBox{
         text-align: right;

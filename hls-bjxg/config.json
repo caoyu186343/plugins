@@ -1,0 +1,9 @@
+{
+  "component": "hls-bjxg",
+  "compName": "hls-bjxg",
+  "compDesc": "Component bjxg information",
+  "id": "69c39b80e4b099e801858742",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

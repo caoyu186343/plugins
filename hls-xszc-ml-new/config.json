@@ -1,1 +1,9 @@
-{"component":"component-hls-xszc-ml-new","compName":"compName-hls-xszc-ml-new","compDesc":"Component description information"}
+{
+  "component": "hls-xszc-ml-new",
+  "compName": "线索转出(视图)",
+  "compDesc": "弹出线索转出的模态框",
+  "id": "69313b5de4b0813aef977a26",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

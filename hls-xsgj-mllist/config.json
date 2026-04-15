@@ -1,1 +1,9 @@
-{"name":"hls-xsgj-mllist"}
+{
+  "component": "hls-xsgj-mllist",
+  "compName": "批量申请关闭",
+  "compDesc": "弹出跟进线索的必填信息",
+  "id": "692cf389e4b0813aef9779aa",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

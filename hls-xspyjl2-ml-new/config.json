@@ -1,1 +1,9 @@
-{"component":"component-hls-xspyjl2-ml-new","compName":"compName-hls-xspyjl2-ml-new","compDesc":"Component description information"}
+{
+  "component": "hls-xspyjl2-ml-new",
+  "compName": "线索培育按钮",
+  "compDesc": "线索培育记录管理",
+  "id": "692cf3dedb1c0a7f755e5389",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

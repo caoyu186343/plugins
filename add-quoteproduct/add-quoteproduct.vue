@@ -258,55 +258,55 @@
           <el-table-column label="预付款金额" prop="yfkje">
             <template slot-scope="scope"><b v-test="scope"></b>
               <span style="width:5%;color:red;"
-                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006' || scope.row.wlbm == '1200551018' || scope.row.wlbm == '1200551017')">*</span>
+                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006')">*</span>
               <span style="width:5%;color:white;" v-else>*</span>
               <el-input type="text" style="width:90%;" size="small" v-model="scope.row.yfkje"
-                :disabled="!scope.row.sffbwl"></el-input>
+                :disabled="!scope.row.sffbwl || (scope.row.wlbm != '9000000005' && scope.row.wlbm != '9000000006')"></el-input>
             </template>
           </el-table-column>
           <el-table-column label="发货款金额" prop="fhkje">
             <template slot-scope="scope"><b v-test="scope"></b>
               <span style="width:5%;color:red;"
-                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006' || scope.row.wlbm == '1200551018' || scope.row.wlbm == '1200551017')">*</span>
+                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006')">*</span>
               <span style="width:5%;color:white;" v-else>*</span>
               <el-input type="text" style="width:90%;" size="small" v-model="scope.row.fhkje"
-                :disabled="!scope.row.sffbwl"></el-input>
+                :disabled="!scope.row.sffbwl || (scope.row.wlbm != '9000000005' && scope.row.wlbm != '9000000006')"></el-input>
             </template>
           </el-table-column>
           <el-table-column label="开箱验收款金额" prop="kxyskje">
             <template slot-scope="scope"><b v-test="scope"></b>
               <span style="width:5%;color:red;"
-                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006' || scope.row.wlbm == '1200551018' || scope.row.wlbm == '1200551017')">*</span>
+                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006')">*</span>
               <span style="width:5%;color:white;" v-else>*</span>
               <el-input type="text" style="width:90%;" size="small" v-model="scope.row.kxyskje"
-                :disabled="!scope.row.sffbwl"></el-input>
+                :disabled="!scope.row.sffbwl || (scope.row.wlbm != '9000000005' && scope.row.wlbm != '9000000006')"></el-input>
             </template>
           </el-table-column>
           <el-table-column label="系统投运款金额" prop="xttykje">
             <template slot-scope="scope"><b v-test="scope"></b>
               <span style="width:5%;color:red;"
-                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006' || scope.row.wlbm == '1200551018' || scope.row.wlbm == '1200551017')">*</span>
+                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006')">*</span>
               <span style="width:5%;color:white;" v-else>*</span>
               <el-input type="text" style="width:90%;" size="small" v-model="scope.row.xttykje"
-                :disabled="!scope.row.sffbwl"></el-input>
+                :disabled="!scope.row.sffbwl || (scope.row.wlbm != '9000000005' && scope.row.wlbm != '9000000006')"></el-input>
             </template>
           </el-table-column>
           <el-table-column label="最终验收款金额" prop="zzyskje">
             <template slot-scope="scope"><b v-test="scope"></b>
               <span style="width:5%;color:red;"
-                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006' || scope.row.wlbm == '1200551018' || scope.row.wlbm == '1200551017')">*</span>
+                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006')">*</span>
               <span style="width:5%;color:white;" v-else>*</span>
               <el-input type="text" style="width:90%;" size="small" v-model="scope.row.zzyskje"
-                :disabled="!scope.row.sffbwl"></el-input>
+                :disabled="!scope.row.sffbwl || (scope.row.wlbm != '9000000005' && scope.row.wlbm != '9000000006')"></el-input>
             </template>
           </el-table-column>
           <el-table-column label="质保款金额" prop="zbkje">
             <template slot-scope="scope"><b v-test="scope"></b>
               <span style="width:5%;color:red;"
-                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006' || scope.row.wlbm == '1200551018' || scope.row.wlbm == '1200551017')">*</span>
+                v-if="scope.row.sffbwl && (scope.row.wlbm == '9000000005' || scope.row.wlbm == '9000000006')">*</span>
               <span style="width:5%;color:white;" v-else>*</span>
               <el-input type="text" style="width:90%;" size="small" v-model="scope.row.zbkje"
-                :disabled="!scope.row.sffbwl"></el-input>
+                :disabled="!scope.row.sffbwl || (scope.row.wlbm != '9000000005' && scope.row.wlbm != '9000000006')"></el-input>
             </template>
           </el-table-column>
           <el-table-column label="单位" prop="wldw">
@@ -896,6 +896,47 @@ export default {
       if (val === null || val === undefined || val === "") return NaN;
       const n = Number(val);
       return Number.isFinite(n) ? n : NaN;
+    },
+    normalizeAmount(value, precision = 2) {
+      const numberValue = Number(value);
+      if (!Number.isFinite(numberValue)) {
+        return NaN;
+      }
+      return Number(numberValue.toFixed(precision));
+    },
+    formatAmount(value, precision = 2) {
+      const numberValue = Number(value);
+      if (!Number.isFinite(numberValue)) {
+        return String(value);
+      }
+      return numberValue.toFixed(precision);
+    },
+    amountToCents(value) {
+      const numberValue = Number(value);
+      if (!Number.isFinite(numberValue)) {
+        return NaN;
+      }
+      return Math.round(numberValue * 100);
+    },
+    sanitizePaymentAmountFields(data) {
+      const paymentFields = ['yfkje', 'fhkje', 'kxyskje', 'xttykje', 'zzyskje', 'zbkje'];
+      if (!data) {
+        return;
+      }
+      paymentFields.forEach((field) => {
+        const value = data[field];
+        if (value === null || value === undefined) {
+          return;
+        }
+        data[field] = String(value).replace(/\s+/g, '');
+      });
+    },
+    centsToAmount(value) {
+      const numberValue = Number(value);
+      if (!Number.isFinite(numberValue)) {
+        return NaN;
+      }
+      return numberValue / 100;
     },
     isLocale() {
       return true;
@@ -1753,6 +1794,8 @@ console.log(res.data.data);
       let data = this.tableData[i];
       let row = `第${i + 1}行：`;
 
+      this.sanitizePaymentAmountFields(data);
+
       
       if (data.wlbm == '9000000005' || data.wlbm == '1200551018' || data.wlbm == '1200551017') {
         if (data.xjdfjList.length == 0) {
@@ -1835,34 +1878,43 @@ console.log(res.data.data);
         if (data.hscgj === "") {
           return (row + '添加非标物料时，含税采购价不可为空，请填写');
         }
-        //2026-02-06增加项目现金流款项必填校验
-        if (data.yfkje === "") {
-          return (row + '添加非标物料时，预付款金额不可为空，请填写');
+        if( data.wlbm != '1200551018' && data.wlbm != '1200551017'){
+            // 2026-02-06增加项目现金流款项必填校验
+            if (data.yfkje === "") {
+              return (row + '添加非标物料时，预付款金额不可为空，请填写');
+            }
+            if(data.fhkje === ""){
+              return (row + '添加非标物料时，发货款金额不可为空，请填写');
+            }
+            if(data.kxyskje === ""){
+              return (row + '添加非标物料时，开箱验收款金额不可为空，请填写');
+            }
+            if(data.xttykje === ""){
+              return (row + '添加非标物料时，系统投运款金额不可为空，请填写');
+            }
+            if(data.zzyskje === ""){
+              return (row + '添加非标物料时，最终验收款金额不可为空，请填写');
+            }
+            if(data.zbkje === ""){
+              return (row + '添加非标物料时，质保款金额不可为空，请填写');
+            }
+            
+            const totalCents = this.amountToCents(data.yfkje)
+                    + this.amountToCents(data.fhkje)
+                    + this.amountToCents(data.kxyskje)
+                    + this.amountToCents(data.xttykje)
+                    + this.amountToCents(data.zzyskje)
+                    + this.amountToCents(data.zbkje);
+            const expectedTotalCents = Math.round(Number(data.hscgj) * Number(data.sl) * 100);
+            // 修正：数量为负时，付款方式总计也应为负数
+            const total = this.centsToAmount(totalCents) * (Number(data.sl) >= 0 ? 1 : -1);
+            const expectedTotal = this.centsToAmount(expectedTotalCents);
+            if (total !== expectedTotal) {
+              return this.buildPaymentCheckHtml(row, data, total, expectedTotal);
+            }
+
         }
-        if(data.fhkje === ""){
-          return (row + '添加非标物料时，发货款金额不可为空，请填写');
-        }
-        if(data.kxyskje === ""){
-          return (row + '添加非标物料时，开箱验收款金额不可为空，请填写');
-        }
-        if(data.xttykje === ""){
-          return (row + '添加非标物料时，系统投运款金额不可为空，请填写');
-        }
-        if(data.zzyskje === ""){
-          return (row + '添加非标物料时，最终验收款金额不可为空，请填写');
-        }
-        if(data.zbkje === ""){
-          return (row + '添加非标物料时，质保款金额不可为空，请填写');
-        }
-        const total = Number(data.yfkje) 
-                    + Number(data.fhkje) 
-                    + Number(data.kxyskje) 
-                    + Number(data.xttykje) 
-                    + Number(data.zzyskje) 
-                    + Number(data.zbkje);
-        if(total != Number(data.hscgj*data.sl)){
-          return (row + '添加非标物料时，付款方式金额总和必须等于含税采购总价（含税采购价*数量），请重新填写');
-        }
+        
       }
       if(!this.isEmpty(data.wlsl)){
       data.wlsl = data.wlsl.replace('%', '');
@@ -1870,6 +1922,57 @@ console.log(res.data.data);
       // if(data.wlsl.indexOf('%') !== -1){
       // data.wlsl = data.wlsl.replace('%', '');}
       return "";
+    },
+    escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    },
+    buildPaymentCheckHtml(row, data, total, expectedTotal) {
+      const rowText = this.escapeHtml(row);
+      const yfkje = this.escapeHtml(this.formatAmount(data.yfkje));
+      const fhkje = this.escapeHtml(this.formatAmount(data.fhkje));
+      const kxyskje = this.escapeHtml(this.formatAmount(data.kxyskje));
+      const xttykje = this.escapeHtml(this.formatAmount(data.xttykje));
+      const zzyskje = this.escapeHtml(this.formatAmount(data.zzyskje));
+      const zbkje = this.escapeHtml(this.formatAmount(data.zbkje));
+      const hscgj = this.escapeHtml(this.formatAmount(data.hscgj));
+      const sl = this.escapeHtml(this.formatAmount(data.sl));
+      const totalText = this.escapeHtml(this.formatAmount(total));
+      const expectedText = this.escapeHtml(this.formatAmount(expectedTotal));
+
+      return '<div style="line-height:1.8;">'
+        + '<div><span style="color:#d93025;font-weight:700;">' + rowText + '添加非标物料时，付款方式金额总和必须等于含税采购总价。</span></div>'
+        + '<div><span style="color:#1f6feb;font-weight:700;">付款方式计算过程：</span>'
+        + '<span style="color:#444;">预付款金额</span><span style="color:#0b57d0;font-weight:700;">(' + yfkje + ')</span>'
+        + ' <span style="color:#999;">+</span> <span style="color:#444;">发货款金额</span><span style="color:#0b57d0;font-weight:700;">(' + fhkje + ')</span>'
+        + ' <span style="color:#999;">+</span> <span style="color:#444;">开箱验收款金额</span><span style="color:#0b57d0;font-weight:700;">(' + kxyskje + ')</span>'
+        + ' <span style="color:#999;">+</span> <span style="color:#444;">系统投运款金额</span><span style="color:#0b57d0;font-weight:700;">(' + xttykje + ')</span>'
+        + ' <span style="color:#999;">+</span> <span style="color:#444;">最终验收款金额</span><span style="color:#0b57d0;font-weight:700;">(' + zzyskje + ')</span>'
+        + ' <span style="color:#999;">+</span> <span style="color:#444;">质保款金额</span><span style="color:#0b57d0;font-weight:700;">(' + zbkje + ')</span>'
+        + ' <span style="color:#999;">=</span> <span style="color:#0f9d58;font-weight:700;">' + totalText + '</span></div>'
+        + '<div><span style="color:#7b1fa2;font-weight:700;">含税采购总价计算过程：</span>'
+        + '<span style="color:#444;">含税采购价</span><span style="color:#ef6c00;font-weight:700;">(' + hscgj + ')</span>'
+        + ' <span style="color:#999;">*</span> <span style="color:#444;">数量</span><span style="color:#ef6c00;font-weight:700;">(' + sl + ')</span>'
+        + ' <span style="color:#999;">=</span> <span style="color:#0f9d58;font-weight:700;">' + expectedText + '</span></div>'
+        + '<div><span style="color:#d93025;font-weight:700;">对比结果：</span>'
+        + ' <span style="color:#1f6feb;">付款方式总计(' + totalText + ')</span>'
+        + ' <span style="color:#d93025;font-weight:700;">≠</span> '
+        + '<span style="color:#7b1fa2;">含税采购总价(' + expectedText + ')</span>'
+        + '，请重新填写</div>'
+        + '</div>';
+    },
+    showValidationMessage(message) {
+      this.$message({
+        message,
+        type: 'warning',
+        duration: 8000,
+        showClose: true,
+        dangerouslyUseHTMLString: true,
+      });
     },
     //保存
     async save() {
@@ -1880,7 +1983,7 @@ console.log(res.data.data);
       for (let i = 0; i < length; i++) {
         let err = this.validateRequired(i);
         if (err.length > 0) {
-          this.$message(err);
+          this.showValidationMessage(err);
           return err;
         }
       }
@@ -1890,7 +1993,7 @@ console.log(res.data.data);
         if (length > 0) {
           data2.pop();
         } else {
-          this.$message(err);
+          this.showValidationMessage(err);
           return err;
         }
       }

@@ -1,0 +1,9 @@
+{
+  "component": "impxmcy-component",
+  "compName": "项目成员导入导出",
+  "compDesc": "项目成员导入导出",
+  "id": "64e7fe994ccdbb451339b40c",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

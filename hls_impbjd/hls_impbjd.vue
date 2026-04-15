@@ -658,7 +658,7 @@ export default {
             }
             wlxuhao = (parseInt(wlxuhao) + 10) + "";
             item["xuhao"] = wlxuhao;
-            if (item.wlbm == "9000000005" || item.wlbm == '9000000006') {
+            if (item.wlbm == "9000000005" || item.wlbm == '9000000006'  || item.wlbm == '1200551018' || item.wlbm == '1200551017') {
               item.sffbwl = true;
               item.wlsl = 13;
               // var wlid = this.uploadProduct(item.wlbm); 

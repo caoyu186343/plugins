@@ -1,0 +1,9 @@
+{
+  "component": "hydmx-improt",
+  "compName": "货运单明细导入",
+  "compDesc": "货运单明细导入",
+  "id": "66d05ca7e4b09703a22680d8",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

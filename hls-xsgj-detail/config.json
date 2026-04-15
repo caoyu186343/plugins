@@ -1,1 +1,9 @@
-{"component":"component-hls-xsgj-detail","compName":"compName-hls-xsgj-detail","compDesc":"Component description information"}
+{
+  "component": "hls-xsgj-detail",
+  "compName": "申请关闭(详情页)",
+  "compDesc": "弹出跟进线索的必填信息",
+  "id": "692cf310e4b0813aef9779a8",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}

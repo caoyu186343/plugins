@@ -67,7 +67,6 @@
             <el-col :span="2">&nbsp;</el-col>
             <el-col :span="8">
                 <div style="text-align: right;padding-right: 2em;">
-                    <el-button type="success" @click="exportPzgl" :size="pzgl.size.button">导出</el-button>&nbsp;
                     <el-button type="success" @click="exportPzgl2" :size="pzgl.size.button">导出（包含整机）</el-button>&nbsp;
                     <el-button type="success" @click="exportPzgl3" :size="pzgl.size.button">下发版</el-button>&nbsp;
                     <span v-if="false">变更结果：<span v-html="pzgl.bgjg"></span></span>
@@ -351,6 +350,7 @@
                        :disabled="isButtonDisabled || pzgl.data.length==0"
                        v-if="pzgl.isXmjl"
             >保存</el-button>
+            <span v-if="!pzgl.isXmjl" style="margin-left: 12px;color: #f56c6c;">请先启动项目</span>
         </div>
         <el-dialog
                 title="选择物料"
@@ -4483,12 +4483,10 @@ isCreatedAfter(dateString) {
                             this.errorMsg("数据已更新，请刷新后再操作。");
                             return ;
                         }else{
-                            let flag=fco.open().insert("pzgl").values(list).execute();
-
-                            if(flag){
-                                this.successMsg("物料拆分保存成功！");
-                                let data = {CCObjectAPI:"pzgl",id:parent.id,dbwlsfycf:"是",sl:0};
-                                fco.open().update("pzgl").set().one(data).execute();
+                            
+                                
+                                // let data = {CCObjectAPI:"pzgl",id:parent.id,dbwlsfycf:"是",sl:0};
+                                // fco.open().update("pzgl").set().one(data).execute();
                                 // cs.openCall("Pzglsave","updateDbwlSlToSap",parent.id);
                                 let ceshi = {
                                     className: 'DbwlupdateUtil',
@@ -4504,10 +4502,19 @@ isCreatedAfter(dateString) {
                                 this.getAxios(
                                     window.$CCDK.CCConfig.getSvc()['ccex-apitsf'] + '/api/openCall/common',
                                     ceshi,(res) => {
-                                    if (res.returnInfo) {
-                                        this.$message.error(res.returnInfo);
+
+                                    if (res.data.code!='200') {
+                                        this.$message.error(res.data.message);
                                     } else {
                                         console.log(res)
+                                        let flag=fco.open().insert("pzgl").values(list).execute();
+                                        if(flag){
+                                            this.successMsg("物料拆分保存成功！");
+                                            
+                                        }else{
+                                            this.errorMsg(fco.message);
+                                        }
+
                                     }
                                     })
 
@@ -4519,9 +4526,6 @@ isCreatedAfter(dateString) {
                                     this.pzgl.loading=false;
                                 },1);
                                 this.isConfirmDisabled = false;
-                            }else{
-                                this.errorMsg(fco.message);
-                            }
                             obj.close=true;
                             }
                     });
@@ -5228,29 +5232,6 @@ isCreatedAfter(dateString) {
             },
             uploadParams(){
                 return {hostname:"",token:""};
-            },
-            exportPzgl(){
-                let headers=[];
-                let fliter=",成套地点,工厂编码,变更查询,";
-                for(let header of this.pzgl.header){
-                    if(fliter.indexOf(","+header.title+",")>-1){
-                        continue;
-                    }
-                    headers.push({label:header.title,field:header.field});
-                }
-                let list=[...this.pzgl.data];
-                for(let item of list){
-                    for(let f in item){
-                        let val=item[f];
-                        if(val==null||val==undefined){
-                            item[f]="";
-                        }
-                    }
-                }
-                fus.excel("配置管理")
-                    .headers(headers)
-                    .data(list)
-                    .exp();
             },
             exportPzgl2(){
                 let id=this.pzgl.xmid;                        

@@ -1,0 +1,9 @@
+{
+  "component": "imp-excel",
+  "compName": "excel导入",
+  "compDesc": "用excel导入数据",
+  "id": "64635f7adea89050f8c744fa",
+  "bizType": "label.dev.bizType.custom",
+  "category": "private",
+  "loadModel": "lazy"
+}
